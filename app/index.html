@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes Documents Communaux — Kinshasa</title>
+  <meta name="description" content="Trouvez quel document demander à votre commune, préparez vos pièces et suivez vos demandes.">
+  <meta name="theme-color" content="#0b5cab">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand"><span class="logo" aria-hidden="true">📄</span> Mes Documents Communaux</a>
+    <button id="installBtn" class="btn btn-small" hidden>Installer l'app</button>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="Navigation principale">
+    <a href="#/" data-tab="accueil"><span aria-hidden="true">🏠</span>Accueil</a>
+    <a href="#/documents" data-tab="documents"><span aria-hidden="true">📚</span>Documents</a>
+    <a href="#/demande" data-tab="demande"><span aria-hidden="true">✍️</span>Demander</a>
+    <a href="#/suivi" data-tab="suivi"><span aria-hidden="true">🔎</span>Mes demandes</a>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
