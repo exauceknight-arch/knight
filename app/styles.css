@@ -85,6 +85,9 @@ textarea { min-height: 80px; }
 .s-envoyee { background: #e8f1fb; color: var(--bleu); }
 .s-traitement { background: #fff4cc; color: #7a5b00; }
 .s-prete { background: #e3f6e8; color: #1d7a3a; }
+.s-complement { background: #ffe8d6; color: #9a4300; }
+.s-retiree { background: #eceff3; color: #47525e; }
+.s-rejetee { background: #fdeeee; color: var(--rouge); }
 
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;

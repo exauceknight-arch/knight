@@ -10,18 +10,32 @@
   const docById = (id) => DOCUMENTS.find((d) => d.id === id);
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-  // ---------- Stockage local des demandes (prototype : sera remplacé par l'API) ----------
+  // ---------- Demandes : le serveur fait foi, l'appareil garde la liste des numéros ----------
+  // On mémorise sur l'appareil le n° de suivi et le téléphone, pour retrouver ses demandes.
   const loadDemandes = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
-  const saveDemandes = (list) => localStorage.setItem(STORE, JSON.stringify(list));
-  const newRef = () => {
-    const d = new Date();
-    const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
-    return `KIN-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-  };
+  const saveDemandes = (list) => { try { localStorage.setItem(STORE, JSON.stringify(list)); } catch {} };
+  const remember = (dm) => saveDemandes([...loadDemandes().filter((x) => x.ref !== dm.ref), dm]);
+
+  async function api(method, path, body) {
+    let res;
+    try {
+      res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    } catch {
+      throw new Error("Pas de connexion au serveur. Vérifiez votre connexion internet et réessayez.");
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `Erreur ${res.status}`);
+    return json;
+  }
+  const suiviDemande = (ref, tel) => api("GET", `/api/demandes/${encodeURIComponent(ref)}?tel=${encodeURIComponent(tel)}`);
+
   const STATUTS = {
     envoyee: { label: "Envoyée", cls: "s-envoyee" },
     traitement: { label: "En traitement", cls: "s-traitement" },
-    prete: { label: "Prête à retirer", cls: "s-prete" }
+    complement: { label: "Pièces manquantes", cls: "s-complement" },
+    prete: { label: "Prête à retirer", cls: "s-prete" },
+    retiree: { label: "Retirée", cls: "s-retiree" },
+    rejetee: { label: "Rejetée", cls: "s-rejetee" }
   };
 
   // ---------- Composants ----------
@@ -113,6 +127,7 @@
         <label>Nom complet <input name="nom" required autocomplete="name"></label>
         <label>Téléphone <input name="tel" type="tel" required placeholder="+243 …" autocomplete="tel"></label>
         <label>Motif (facultatif) <textarea name="motif" placeholder="Ex. : inscription scolaire, dossier de visa…"></textarea></label>
+        <p id="formError" class="note warn" role="alert" hidden></p>
         <button class="btn btn-blue" type="submit">Envoyer la demande</button>
       </form>
       ${variationNote}`;
@@ -138,22 +153,60 @@
   function suivi() {
     const list = loadDemandes();
     const items = list.length
-      ? list.slice().reverse().map((dm) => {
-          const d = docById(dm.doc);
-          const s = STATUTS[dm.statut] || STATUTS.envoyee;
-          return `<div class="card" style="margin-bottom:12px">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-              <strong>${esc(dm.ref)}</strong><span class="status ${s.cls}">${s.label}</span>
-            </div>
-            <h3 style="margin-top:6px">${esc(d ? d.titre : dm.doc)}</h3>
-            <p>Commune de ${esc(dm.commune)} · ${new Date(dm.date).toLocaleDateString("fr-FR")}</p>
-          </div>`;
-        }).join("")
-      : `<div class="card"><p>Aucune demande pour l'instant.</p><p><a class="btn" href="#/demande">Faire une demande</a></p></div>`;
+      ? list.slice().reverse().map((dm) => `<div class="card dm" style="margin-bottom:12px" data-ref="${esc(dm.ref)}">${carteDemande(dm)}</div>`).join("")
+      : `<div class="card"><p>Aucune demande enregistrée sur cet appareil.</p><p><a class="btn" href="#/demande">Faire une demande</a></p></div>`;
     return `
       <h1>Mes demandes</h1>
-      <p class="muted">Les statuts seront mis à jour par les agents de la commune une fois le service connecté.</p>
-      ${items}`;
+      <p class="muted">Le statut est mis à jour par les agents de la commune. Vous êtes aussi prévenu par SMS.</p>
+      <div id="dmList">${items}</div>
+      <h2>Suivre une autre demande</h2>
+      <form id="trackForm" class="card">
+        <label>Numéro de suivi <input name="ref" required placeholder="KIN-…" autocapitalize="characters"></label>
+        <label>Téléphone utilisé pour la demande <input name="tel" type="tel" required placeholder="+243 …"></label>
+        <p id="trackError" class="note warn" hidden></p>
+        <button class="btn btn-blue" type="submit">Rechercher</button>
+      </form>`;
+  }
+
+  function carteDemande(dm, info, erreur) {
+    const d = docById(dm.doc);
+    const s = info ? STATUTS[info.statut] || { label: info.statut, cls: "" } : null;
+    const derniere = info && info.historique.length ? info.historique[info.historique.length - 1] : null;
+    return `
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+        <strong>${esc(dm.ref)}</strong>
+        ${s ? `<span class="status ${s.cls}">${s.label}</span>` : erreur ? `<span class="muted">Statut indisponible</span>` : `<span class="muted">Chargement…</span>`}
+      </div>
+      <h3 style="margin-top:6px">${esc(d ? d.titre : dm.doc)}</h3>
+      <p>Commune de ${esc(dm.commune)} · ${new Date(dm.date).toLocaleDateString("fr-FR")}</p>
+      ${derniere && derniere.note ? `<div class="note">💬 ${esc(derniere.note)}</div>` : ""}
+      ${info && info.statut === "prete" ? `<div class="note">Présentez-vous au bureau de l'état civil avec votre pièce d'identité et ce numéro.</div>` : ""}
+      ${erreur ? `<p class="muted" style="margin-top:6px">${esc(erreur)}</p>` : ""}`;
+  }
+
+  // Charge le statut de chaque demande depuis le serveur.
+  function bindSuivi() {
+    document.querySelectorAll(".dm").forEach(async (el) => {
+      const dm = loadDemandes().find((x) => x.ref === el.dataset.ref);
+      try { el.innerHTML = carteDemande(dm, await suiviDemande(dm.ref, dm.tel)); }
+      catch (e) { el.innerHTML = carteDemande(dm, null, e.message); }
+    });
+    const form = document.getElementById("trackForm");
+    if (!form) return;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(form));
+      const err = document.getElementById("trackError");
+      err.hidden = true;
+      try {
+        const info = await suiviDemande(f.ref.trim().toUpperCase(), f.tel);
+        remember({ ref: info.ref, tel: f.tel, doc: info.doc, commune: info.commune, date: info.created_at });
+        render();
+      } catch (ex) {
+        err.textContent = /introuvable/i.test(ex.message) ? "Aucune demande ne correspond à ce numéro et ce téléphone." : ex.message;
+        err.hidden = false;
+      }
+    });
   }
 
   // ---------- Recherche ----------
@@ -180,12 +233,21 @@
   function bindForm() {
     const form = document.getElementById("form");
     if (!form) return;
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(form));
-      const dm = { ref: newRef(), doc: f.doc, commune: f.commune, nom: f.nom, tel: f.tel, motif: f.motif, statut: "envoyee", date: Date.now() };
-      saveDemandes([...loadDemandes(), dm]);
-      location.hash = `#/confirmation/${dm.ref}`;
+      const btn = form.querySelector("button[type=submit]");
+      const err = document.getElementById("formError");
+      err.hidden = true;
+      btn.disabled = true; btn.textContent = "Envoi…";
+      try {
+        const r = await api("POST", "/api/demandes", { doc: f.doc, commune: f.commune, nom: f.nom, tel: f.tel, motif: f.motif });
+        remember({ ref: r.ref, tel: f.tel, doc: f.doc, commune: f.commune, date: Date.now() });
+        location.hash = `#/confirmation/${r.ref}`;
+      } catch (ex) {
+        err.textContent = ex.message; err.hidden = false;
+        btn.disabled = false; btn.textContent = "Envoyer la demande";
+      }
     });
   }
 
@@ -205,6 +267,7 @@
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === tab));
     bindSearch();
     bindForm();
+    bindSuivi();
     window.scrollTo(0, 0);
     view.focus({ preventScroll: true });
   }

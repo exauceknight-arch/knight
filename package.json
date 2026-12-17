@@ -1,0 +1,12 @@
+{
+  "name": "mes-documents-communaux",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Documents communaux de Kinshasa : application citoyens, API et espace des agents",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "create-agent": "node --disable-warning=ExperimentalWarning server/create-agent.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}

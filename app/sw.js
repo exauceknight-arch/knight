@@ -1,5 +1,5 @@
 // Service worker : met l'application en cache pour un usage hors connexion.
-const CACHE = "mdc-v1";
+const CACHE = "mdc-v2";
 const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "manifest.webmanifest", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
@@ -17,6 +17,7 @@ self.addEventListener("activate", (e) => {
 // Réseau d'abord, cache en secours (les données restent à jour quand il y a du réseau).
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).pathname.startsWith("/api/")) return; // l'API n'est jamais mise en cache
   e.respondWith(
     fetch(e.request)
       .then((res) => {

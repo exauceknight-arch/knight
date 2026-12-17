@@ -43,16 +43,16 @@ Un seul produit, disponible en deux formes :
 ```
 
 - **Front-end** : application web progressive (déjà en place dans `app/`), légère pour les connexions lentes.
-- **Back-end** : API (Node.js ou Django) avec PostgreSQL, par exemple sur Supabase pour aller vite.
+- **Back-end** : API Node.js sans dépendance, avec une base SQLite (en place dans `server/`). Passer à PostgreSQL quand plusieurs serveurs seront nécessaires.
 - **Mobile** : PWA d'abord, puis une application Android (Capacitor ou TWA) pour le Play Store.
 - **Sécurité** : comptes agents avec rôles par commune, données personnelles chiffrées, journal des actions.
 
 ## 4. Étapes
 
-1. **Prototype (fait)** : catalogue, fiches, demande, suivi local, installation et mode hors ligne.
-2. **Validation terrain (2 à 4 semaines)** : confirmer avec 2 ou 3 communes pilotes les pièces exactes, les frais et les délais.
-3. **V2 (6 à 8 semaines)** : API, back-office des agents, SMS, demandes réelles.
-4. **V3** : paiement Mobile Money, rendez-vous, langues nationales, extension aux autres villes.
+1. **Prototype (fait)** : catalogue, fiches, demande, suivi, installation et mode hors ligne.
+2. **Serveur et espace agents (fait)** : API, demandes réelles, traitement par commune, historique, statistiques, comptes agents, file de SMS.
+3. **Validation terrain (2 à 4 semaines)** : confirmer avec 2 ou 3 communes pilotes les pièces exactes, les frais et les délais. Choisir et brancher la passerelle SMS, puis héberger le serveur en HTTPS.
+4. **Étape suivante** : paiement Mobile Money, rendez-vous, langues nationales, extension aux autres villes.
 
 ## 5. Points d'attention
 
