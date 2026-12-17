@@ -1,0 +1,14 @@
+{
+  "name": "Mes Documents Communaux — Kinshasa",
+  "short_name": "Docs Commune",
+  "description": "Documents délivrés par les communes de Kinshasa : où, comment, et suivi des demandes.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#0b5cab",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
