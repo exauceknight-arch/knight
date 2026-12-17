@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS historique (
 );
 CREATE INDEX IF NOT EXISTS historique_ref ON historique (ref, created_at);
 
--- File d'attente des SMS à envoyer au citoyen (traitée par la passerelle SMS).
+-- File d'attente des SMS à envoyer au citoyen (traitée par server/sms.js).
+-- envoye : 0 = en attente, 1 = envoyé, 2 = abandonné (numéro invalide ou trop d'échecs).
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY,
   ref        TEXT NOT NULL,
@@ -56,11 +57,34 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 `;
 
+// Colonnes ajoutées après la première version : ajoutées aux bases existantes au démarrage.
+const MIGRATIONS = {
+  notifications: {
+    tentatives:      "INTEGER NOT NULL DEFAULT 0",
+    prochain_essai:  "INTEGER NOT NULL DEFAULT 0",
+    derniere_erreur: "TEXT",
+    fournisseur:     "TEXT",
+    fournisseur_id:  "TEXT",
+    envoye_at:       "INTEGER"
+  }
+};
+
+function migrate(db) {
+  for (const [table, cols] of Object.entries(MIGRATIONS)) {
+    const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    for (const [col, def] of Object.entries(cols)) {
+      if (!existing.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS notifications_file ON notifications (envoye, prochain_essai)");
+}
+
 function open(file) {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }
 

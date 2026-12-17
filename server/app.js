@@ -92,7 +92,7 @@ function sessionCookie(token, maxAgeSec) {
 const publicAgent = (a) => ({ id: a.id, email: a.email, nom: a.nom, role: a.role, commune: a.commune, actif: !!a.actif });
 
 // ---------- Application ----------
-function createApp(db) {
+function createApp(db, options = {}) {
   const q = {
     insertDemande: db.prepare(`INSERT INTO demandes (ref, doc, commune, nom, tel, motif, statut, created_at, updated_at)
                                VALUES (?, ?, ?, ?, ?, ?, 'envoyee', ?, ?)`),
@@ -158,6 +158,7 @@ function createApp(db) {
     tx(db, () => {
       q.insertDemande.run(ref, doc, commune, nom, tel, motif, now, now);
       q.insertHist.run(ref, "envoyee", "", null, now);
+      sms.enfilerConfirmation(db, { ref, doc, commune, tel });
     });
     return [201, { ref, statut: "envoyee" }];
   });
@@ -224,7 +225,7 @@ function createApp(db) {
 
   route("GET", "/api/agent/demandes/:ref", (req, p) => {
     const d = demandeVisible(requireAgent(req), p.ref);
-    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut] };
+    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut], sms: sms.pourDemande(db, d.ref) };
   });
 
   route("POST", "/api/agent/demandes/:ref/statut", async (req, p) => {
@@ -246,7 +247,7 @@ function createApp(db) {
       sms.enfiler(db, cur, statut, note);
       return q.getDemande.get(cur.ref);
     });
-    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut] };
+    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut], sms: sms.pourDemande(db, d.ref) };
   });
 
   route("GET", "/api/agent/stats", (req, p, url) => {
@@ -307,6 +308,18 @@ function createApp(db) {
     return { agent: publicAgent(db.prepare("SELECT * FROM agents WHERE id = ?").get(id)) };
   });
 
+  // --- Administration : suivi des SMS ---
+  route("GET", "/api/admin/sms", (req) => {
+    requireAdmin(req);
+    return { fournisseur: options.smsFournisseur || "aucun (envoi désactivé)", ...sms.etat(db) };
+  });
+
+  route("POST", "/api/admin/sms/:id/renvoyer", (req, p) => {
+    requireAdmin(req);
+    if (!sms.renvoyer(db, Number(p.id))) throw new HttpError(404, "SMS introuvable ou déjà envoyé");
+    return { ok: true };
+  });
+
   // ---------- Fichiers statiques ----------
   function serveStatic(req, res, pathname) {
     const prefix = pathname === "/agent" || pathname.startsWith("/agent/") ? "/agent" : "";
@@ -353,8 +366,8 @@ function createApp(db) {
   };
 }
 
-function createServer(db) {
-  return http.createServer(createApp(db));
+function createServer(db, options) {
+  return http.createServer(createApp(db, options));
 }
 
 module.exports = { createServer, createApp, HttpError };

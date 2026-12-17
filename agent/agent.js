@@ -39,6 +39,9 @@
   }
 
   const badge = (s) => `<span class="badge b-${esc(s)}">${esc(cat.statuts[s]?.label || s)}</span>`;
+  const smsBadge = (n) => n.envoye === 1 ? '<span class="badge b-prete">Envoyé</span>'
+    : n.envoye === 2 ? '<span class="badge b-rejetee">Échec</span>'
+    : `<span class="badge b-traitement">En attente${n.tentatives ? ` (essai ${n.tentatives + 1})` : ""}</span>`;
   const docTitre = (id) => (cat.documents.find((d) => d.id === id) || {}).titre || id;
 
   // ---------- Connexion ----------
@@ -70,6 +73,7 @@
     cat = cat || await api("GET", "/api/catalogue");
     $("who").textContent = `${me.nom} · ${me.role === "admin" ? "Administrateur (toutes communes)" : "Commune de " + me.commune}`;
     $("tabAgents").hidden = me.role !== "admin";
+    $("tabSms").hidden = me.role !== "admin";
     $("login").hidden = true; $("shell").hidden = false;
     route();
   }
@@ -159,6 +163,9 @@
       <ol class="timeline">${d.historique.map((h) => `
         <li><strong>${esc(cat.statuts[h.statut]?.label || h.statut)}</strong> · <span class="muted">${date(h.created_at)}${h.agent ? " · " + esc(h.agent) : " · citoyen"}</span>
         ${h.note ? `<div class="note">${esc(h.note)}</div>` : ""}</li>`).join("")}</ol>
+      ${d.sms && d.sms.length ? `<h2>SMS au citoyen</h2>
+        <ul class="sms-list">${d.sms.map((n) => `<li>${smsBadge(n)} <span class="muted">${date(n.envoye_at || n.created_at)}</span>
+          <div class="sms-msg">${esc(n.message)}</div>${n.derniere_erreur ? `<div class="error" style="font-size:.85rem">${esc(n.derniere_erreur)}</div>` : ""}</li>`).join("")}</ul>` : ""}
       ${d.transitions.length ? `
         <div class="actions">
           ${needsNote ? `<label>Message au citoyen <span class="muted" style="font-weight:400">(obligatoire pour demander des pièces ou rejeter)</span>
@@ -254,12 +261,42 @@
     }));
   }
 
+  // ---------- Vue : SMS (admin) ----------
+  async function viewSms() {
+    if (me.role !== "admin") { location.hash = "#demandes"; return; }
+    const r = await api("GET", "/api/admin/sms");
+    $("main").innerHTML = `
+      <h1>SMS aux citoyens</h1>
+      <p class="muted">Fournisseur : <strong>${esc(r.fournisseur)}</strong>${r.fournisseur === "console" ? " — aucun SMS réel n'est envoyé, les messages s'affichent dans la console du serveur." : ""}</p>
+      <div class="kpis">
+        <div class="kpi"><div class="n">${r.envoyes}</div><div class="l">Envoyés</div></div>
+        <div class="kpi"><div class="n">${r.attente}</div><div class="l">En attente</div></div>
+        <div class="kpi"><div class="n" style="color:var(--rouge)">${r.abandonnes}</div><div class="l">Abandonnés</div></div>
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <h2 style="padding:16px 16px 0">Échecs et nouvelles tentatives</h2>
+        ${r.problemes.length ? `<table>
+          <thead><tr><th>N° de suivi</th><th>Téléphone</th><th>État</th><th>Erreur</th><th>Créé le</th><th></th></tr></thead>
+          <tbody>${r.problemes.map((n) => `<tr style="cursor:default">
+            <td class="ref">${esc(n.ref)}</td><td>${esc(n.tel)}</td><td>${smsBadge(n)}</td>
+            <td>${esc(n.derniere_erreur || "")}${n.envoye === 0 && n.prochain_essai ? `<br><span class="muted">Prochain essai : ${date(n.prochain_essai)}</span>` : ""}</td>
+            <td>${date(n.created_at)}</td>
+            <td><button class="btn btn-small btn-ghost" data-renvoyer="${n.id}">Renvoyer maintenant</button></td>
+          </tr>`).join("")}</tbody></table>` : `<div class="empty">Aucun échec d'envoi.</div>`}
+      </div>`;
+    $("main").querySelectorAll("[data-renvoyer]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await api("POST", `/api/admin/sms/${b.dataset.renvoyer}/renvoyer`); toast("SMS remis en file d'envoi."); setTimeout(viewSms, 800); }
+      catch (e) { toast(e.message, true); b.disabled = false; }
+    }));
+  }
+
   // ---------- Routeur ----------
   function route() {
     if (!me) return;
     const v = (location.hash.slice(1) || "demandes");
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.view === v));
-    const views = { demandes: viewDemandes, stats: viewStats, agents: viewAgents };
+    const views = { demandes: viewDemandes, stats: viewStats, agents: viewAgents, sms: viewSms };
     (views[v] || viewDemandes)().catch((e) => toast(e.message, true));
   }
   window.addEventListener("hashchange", route);

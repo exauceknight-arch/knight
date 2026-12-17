@@ -60,7 +60,28 @@ Cycle d'une demande : `envoyee → traitement → prete → retiree`, avec `comp
 
 ## SMS
 
-Chaque changement de statut ajoute un message dans la table `notifications`. **Aucune passerelle SMS n'est encore branchée** : les messages restent en file et s'affichent dans la console du serveur. Il faut brancher la passerelle choisie dans `server/sms.js`.
+Le citoyen reçoit un SMS quand sa demande est reçue (avec son numéro de suivi), puis à chaque changement de statut.
+
+Les messages passent par une file d'attente (table `notifications`) et partent aussitôt. Si l'envoi échoue, il est réessayé après 1 min, 5 min, 30 min puis 2 h, et abandonné après 5 tentatives. Un numéro refusé par le fournisseur est abandonné tout de suite. L'administrateur suit les envois et relance les échecs dans l'onglet **SMS** de l'espace agents. L'état des SMS apparaît aussi sur la fiche de chaque demande.
+
+Les numéros sont mis au format international (`0812345678` → `+243812345678`). Les caractères absents de l'alphabet SMS standard (ê, «, °…) sont remplacés, pour que chaque SMS tienne en 160 caractères au lieu de 70.
+
+Choisir le fournisseur avec `SMS_PROVIDER`. Si une variable requise manque, le serveur refuse de démarrer.
+
+| `SMS_PROVIDER` | Variables | Remarques |
+|---|---|---|
+| `console` (défaut) | — | Aucun SMS réel : les messages s'affichent dans la console |
+| `africastalking` | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` (facultatif) | `AT_USERNAME=sandbox` utilise le bac à sable d'Africa's Talking |
+| `twilio` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, et `TWILIO_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` | |
+| `http` | `SMS_HTTP_URL`, `SMS_HTTP_TOKEN` (facultatif) | Pour un agrégateur local : `POST` JSON `{ "to", "message" }`, réponse 2xx = envoyé |
+
+Exemple :
+
+```bash
+SMS_PROVIDER=africastalking AT_USERNAME=mon-compte AT_API_KEY=… AT_SENDER_ID=MAIRIE npm start
+```
+
+Avant la mise en service, vérifiez auprès du fournisseur choisi : la couverture des réseaux en RDC (Vodacom, Airtel, Orange, Africell), l'enregistrement du nom d'expéditeur et le prix par SMS. Les clés d'API se mettent dans les variables d'environnement du serveur, jamais dans le code.
 
 ## Structure
 
@@ -68,5 +89,5 @@ Chaque changement de statut ajoute un message dans la table `notifications`. **A
 |---|---|
 | `app/` | Application citoyens (`data.js` = catalogue, partagé avec le serveur) |
 | `agent/` | Espace agents |
-| `server/` | API, base de données, authentification, SMS |
-| `test/` | Tests de l'API |
+| `server/` | API, base de données, authentification, SMS (`sms.js` : file et envoi ; `sms-providers.js` : fournisseurs) |
+| `test/` | Tests de l'API et des SMS |

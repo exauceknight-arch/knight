@@ -97,8 +97,9 @@ test("cycle de traitement, transitions contrôlées et SMS en file", async () =>
   assert.equal(suivi.json.historique[1].note, "Apportez l'attestation de la maternité.");
 
   const sms = db.prepare("SELECT message FROM notifications WHERE ref = ? ORDER BY id").all(ref);
-  assert.equal(sms.length, 3);
-  assert.match(sms[2].message, /Prête à retirer/);
+  assert.equal(sms.length, 4, "confirmation + 3 changements de statut");
+  assert.match(sms[0].message, new RegExp(`No de suivi ${ref}`));
+  assert.match(sms[3].message, /Prete à retirer/, "ê remplacé : le SMS reste en alphabet GSM");
 
   const stats = await api("GET", "/api/agent/stats", null, c);
   assert.equal(stats.json.commune, "Lemba");

@@ -109,3 +109,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--texte); color: #fff;
   padding: 10px 18px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.2); z-index: 20; max-width: 90vw; }
 .toast.err { background: var(--rouge); }
+
+.sms-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.sms-list li { font-size: .88rem; }
+.sms-msg { background: #f3f6fa; border-radius: 8px; padding: 6px 10px; margin-top: 4px; overflow-wrap: anywhere; }
