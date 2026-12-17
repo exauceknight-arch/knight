@@ -15,7 +15,20 @@
   // Base partagée : celle de la page parente si accessible, sinon une base propre à ce cadre.
   let store;
   try { store = window.parent !== window && window.parent.__mdcDemo; } catch { store = null; }
+  // Seule sur l'écran (application Android de démo) : les données sont gardées sur l'appareil.
+  const autonome = !store && window.parent === window && !document.querySelector("iframe") && !!window.DOCUMENTS;
+  const CLE = "mdc.demo.store";
+  if (!store && autonome) {
+    try {
+      const sauve = JSON.parse(localStorage.getItem(CLE));
+      if (sauve && Array.isArray(sauve.demandes)) store = window.__mdcDemo = { ...sauve, listeners: new Set() };
+    } catch {}
+  }
   if (!store) store = window.__mdcDemo = window.__mdcDemo || creerBase();
+  const persister = () => {
+    if (!autonome) return;
+    try { const { listeners, ...data } = store; localStorage.setItem(CLE, JSON.stringify(data)); } catch {}
+  };
 
   function creerBase() {
     const H = 3600e3, J = 24 * H, now = Date.now();
@@ -183,6 +196,7 @@
     try {
       out = handle(method, url, body);
       if (Array.isArray(out)) [status, out] = out;
+      if (method !== "GET") persister();
     } catch (e) {
       status = e.status || 500; out = { error: e.message };
     }
