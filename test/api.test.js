@@ -126,3 +126,15 @@ test("les requêtes sans JSON et les chemins hors dossier sont refusés", async 
   assert.ok([403, 404].includes(t.status));
   assert.equal((await fetch(base + "/")).status, 200);
 });
+
+test("CORS : l'application mobile accède aux routes publiques, pas à l'espace agents", async () => {
+  const pre = await fetch(base + "/api/demandes", { method: "OPTIONS", headers: { Origin: "https://localhost", "Access-Control-Request-Method": "POST" } });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get("access-control-allow-origin"), "https://localhost");
+  const ok = await fetch(base + "/api/catalogue", { headers: { Origin: "https://localhost" } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), "https://localhost");
+  const agent = await fetch(base + "/api/agent/me", { headers: { Origin: "https://localhost" } });
+  assert.equal(agent.headers.get("access-control-allow-origin"), null);
+  const autre = await fetch(base + "/api/catalogue", { headers: { Origin: "https://pirate.example" } });
+  assert.equal(autre.headers.get("access-control-allow-origin"), null);
+});

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mes Documents</string>
+    <string name="title_activity_main">Mes Documents</string>
+    <string name="package_name">com.mesdocuments.kinshasa</string>
+    <string name="custom_url_scheme">com.mesdocuments.kinshasa</string>
+</resources>

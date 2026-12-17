@@ -1,6 +1,6 @@
 // Service worker : met l'application en cache pour un usage hors connexion.
-const CACHE = "mdc-v2";
-const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "manifest.webmanifest", "icons/icon.svg"];
+const CACHE = "mdc-v3";
+const ASSETS = ["./", "index.html", "styles.css", "app.js", "config.js", "data.js", "manifest.webmanifest", "icons/icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

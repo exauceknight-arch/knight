@@ -341,8 +341,23 @@ function createApp(db, options = {}) {
   }
 
   // ---------- Point d'entrée ----------
+  // L'application mobile (Capacitor) appelle l'API depuis l'origine https://localhost.
+  // Seules les routes publiques des citoyens lui sont ouvertes ; l'espace agents reste fermé.
+  const corsOrigins = new Set((options.corsOrigins ?? process.env.CORS_ORIGINS ?? "https://localhost,capacitor://localhost")
+    .split(",").map((o) => o.trim()).filter(Boolean));
+  const routePublique = (p) => p === "/api/catalogue" || p === "/api/demandes" || p.startsWith("/api/demandes/");
+
   return async function handler(req, res) {
     const url = new URL(req.url, "http://localhost");
+    const origin = req.headers.origin;
+    if (origin && corsOrigins.has(origin) && routePublique(url.pathname)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, { "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" });
+        return res.end();
+      }
+    }
     try {
       if (url.pathname.startsWith("/api/")) {
         for (const r of routes) {

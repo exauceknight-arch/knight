@@ -1,0 +1,8 @@
+{
+  "appId": "com.mesdocuments.kinshasa",
+  "appName": "Mes Documents",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

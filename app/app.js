@@ -19,7 +19,7 @@
   async function api(method, path, body) {
     let res;
     try {
-      res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch((window.MDC_API_BASE || "") + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
     } catch {
       throw new Error("Pas de connexion au serveur. Vérifiez votre connexion internet et réessayez.");
     }
