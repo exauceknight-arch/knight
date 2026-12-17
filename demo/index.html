@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aperçu — Mes Documents Communaux</title>
+  <meta name="claude:search" content="Démo interactive d'une plateforme de documents communaux à Kinshasa : un téléphone avec l'application des citoyens, les SMS reçus, et l'espace des agents qui traitent les demandes. On dépose une demande d'un côté et on la traite de l'autre. Interface bleue et jaune, style service public, données fictives.">
+  <link rel="icon" href="app/icons/icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; --bleu: #0b5cab; --jaune: #f7d117;
+      --bg: light-dark(#e9eef5, #0d1726); --ink: light-dark(#1c2430, #e6edf5); --mut: light-dark(#5d6b7a, #9fb0c3);
+      --card: light-dark(#fff, #16233a); --bord: light-dark(#d4dde8, #26375a); }
+    :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+    * { box-sizing: border-box; min-width: 0 }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip }
+    header { background: var(--bleu); color: #fff; border-bottom: 5px solid var(--jaune); padding: 18px clamp(16px, 3vw, 32px) }
+    header h1 { margin: 0; font-size: clamp(22px, 3vw, 32px); line-height: 1.1 }
+    header p { margin: 6px 0 0; opacity: .9; max-width: 70ch }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; font-size: 15px }
+    .steps span b { background: var(--jaune); color: #1c2430; border-radius: 50%; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; font-size: 13px }
+    code { background: rgba(255,255,255,.18); padding: 1px 6px; border-radius: 4px; font-size: 14px }
+    main { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; padding: 24px clamp(12px, 3vw, 32px); max-width: 1600px; margin: 0 auto; align-items: start }
+    @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) } .col-phone { justify-self: center; width: min(400px, 100%) } }
+    h2 { font-size: 15px; margin: 0 0 8px; color: var(--mut); font-weight: 600 }
+    .phone { background: #10151c; border-radius: 44px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,.25) }
+    .phone iframe { display: block; width: 100%; height: 720px; border: 0; border-radius: 32px; background: #fff }
+    .sms { margin-top: 20px; background: var(--card); border: 1px solid var(--bord); border-radius: 18px; padding: 14px; max-height: 360px; overflow: auto }
+    .sms ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+    .bulle { background: light-dark(#eef1f5, #22314d); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; overflow-wrap: anywhere }
+    .meta { font-size: 12px; color: var(--mut); margin-bottom: 2px }
+    .vide { color: var(--mut); font-size: 14px; margin: 0 }
+    .browser { background: var(--card); border: 1px solid var(--bord); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.12) }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--bord); font-size: 13px; color: var(--mut) }
+    .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--bord); display: inline-block }
+    .bar span { margin-left: 8px; background: var(--bg); border-radius: 6px; padding: 3px 12px; flex: 1 }
+    .browser iframe { display: block; width: 100%; height: 860px; border: 0; background: #f3f6fa }
+    footer { text-align: center; color: var(--mut); font-size: 13px; padding: 0 16px 28px }
+  </style>
+  <script src="demo-api.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Mes Documents Communaux — aperçu</h1>
+    <p>Le téléphone du citoyen à gauche, l'espace des agents de la commune à droite. Les deux partagent les mêmes données.</p>
+    <div class="steps">
+      <span><b>1</b>Déposez une demande dans le téléphone (commune : Lemba)</span>
+      <span><b>2</b>Connectez-vous à droite : <code>lemba@demo.cd</code> / <code>demo</code></span>
+      <span><b>3</b>Traitez la demande, puis regardez « Mes demandes » et les SMS</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="col-phone">
+      <h2>Application des citoyens</h2>
+      <div class="phone"><iframe src="app/index.html" title="Application des citoyens"></iframe></div>
+      <div class="sms">
+        <h2>SMS reçus par les citoyens</h2>
+        <ol id="sms"></ol>
+      </div>
+    </div>
+    <div>
+      <h2>Espace des agents · administrateur : <code style="background:var(--card)">admin@demo.cd</code> / <code style="background:var(--card)">demo</code></h2>
+      <div class="browser">
+        <div class="bar"><i></i><i></i><i></i><span>commune / espace agents</span></div>
+        <iframe src="agent/index.html" title="Espace des agents"></iframe>
+      </div>
+    </div>
+  </main>
+  <footer>Démo avec des données fictives. Rien n'est envoyé et tout repart à zéro quand la page est rechargée.</footer>
+
+  <script>
+  {
+    const store = window.__mdcDemo;
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const list = document.getElementById("sms");
+    const draw = () => {
+      list.innerHTML = store.sms.length
+        ? store.sms.slice().reverse().map((n) => `<li><div class="meta">${esc(n.tel)} · ${new Date(n.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</div><div class="bulle">${esc(n.message)}</div></li>`).join("")
+        : `<li><p class="vide">Aucun SMS pour l'instant. Déposez une demande ou changez un statut.</p></li>`;
+    };
+    store.listeners.add(draw);
+    draw();
+  }
+  </script>
+</body>
+</html>
