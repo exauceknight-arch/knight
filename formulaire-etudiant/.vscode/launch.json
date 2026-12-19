@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Lancer FormulaireEtudiant",
+      "request": "launch",
+      "mainClass": "FormulaireEtudiant"
+    }
+  ]
+}
