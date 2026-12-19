@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Examen 2024-2025",
+      "request": "launch",
+      "mainClass": "LocationVehicule2024",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "type": "java",
+      "name": "Examen 2025-2026",
+      "request": "launch",
+      "mainClass": "FacturationLocation2025",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
