@@ -5,7 +5,8 @@
       "type": "java",
       "name": "Lancer FormulaireEtudiant",
       "request": "launch",
-      "mainClass": "FormulaireEtudiant"
+      "mainClass": "FormulaireEtudiant",
+      "cwd": "${workspaceFolder}"
     }
   ]
 }
