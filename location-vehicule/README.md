@@ -31,3 +31,18 @@ Ouvre le dossier `location-vehicule`, puis dans « Exécuter et déboguer » cho
 javac -cp "lib/*" -d bin src/*.java
 java -cp "bin:lib/*" FacturationLocation2025     # Windows : "bin;lib/*"
 ```
+
+## Organisation des classes (héritage et polymorphisme)
+```
+JFrame (Swing)          ActionListener (interface)
+   ▲                          ▲
+   └──── FenetreLocation (abstraite) ────┘   tout le code commun : formulaire, boutons, MySQL
+              ▲                ▲
+  LocationVehicule2024   FacturationLocation2025   getBareme() + creerCategories()
+
+CategorieClient (abstraite)   getLibelle(), getCode(), calculerReduction(), calculerPrixNet()
+      ▲               ▲
+ClientPrivilegie   ClientAutres
+```
+`FenetreLocation` ne connaît que le type `CategorieClient` : l'appel
+`categorie.calculerReduction(prixBrut)` exécute la méthode de l'objet réel choisi dans la liste.
