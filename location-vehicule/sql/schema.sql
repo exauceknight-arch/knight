@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS location (
     id             INT AUTO_INCREMENT PRIMARY KEY,
     bareme         VARCHAR(9)    NOT NULL,          -- '2024-2025' ou '2025-2026'
     client         VARCHAR(100)  NOT NULL,
+    type_vehicule  VARCHAR(30)   NOT NULL,
     categorie      VARCHAR(20)   NOT NULL CHECK (categorie IN ('PRIVILEGIE', 'AUTRES')),
     prix_horaire   DECIMAL(10,2) NOT NULL CHECK (prix_horaire > 0),
     nb_heures      DECIMAL(8,2)  NOT NULL CHECK (nb_heures > 0),

@@ -25,6 +25,8 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
     private final JTextField txtClient = new JTextField(10);
     private final JTextField txtPrixHoraire = new JTextField(10);
     private final JTextField txtNbHeures = new JTextField(10);
+    private final JComboBox<String> cbTypeVehicule = new JComboBox<>(new String[]{
+            "-- Choisir --", "Voiture", "4x4 / SUV", "Minibus", "Camionnette", "Camion", "Moto"});
     private final JComboBox<String> cbCategorie = new JComboBox<>(new String[]{"Privilégié", "Autres"});
 
     // Zones de résultat (non modifiables)
@@ -40,7 +42,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
 
     // Historique lu depuis la base (la colonne 0, ID, est cachée)
     private final DefaultTableModel modele = new DefaultTableModel(new String[]{
-            "ID", "Date", "Client", "Catégorie", "Prix/h", "Heures", "Brut", "Réduction", "Net"}, 0) {
+            "ID", "Date", "Client", "Véhicule", "Catégorie", "Prix/h", "Heures", "Brut", "Réduction", "Net"}, 0) {
         @Override
         public boolean isCellEditable(int row, int col) { return false; }
     };
@@ -62,6 +64,8 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         panForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 10, 15));
         panForm.add(new JLabel("Nom du client :"));
         panForm.add(txtClient);
+        panForm.add(new JLabel("Type de véhicule :"));
+        panForm.add(cbTypeVehicule);
         panForm.add(new JLabel("Prix horaire :"));
         panForm.add(txtPrixHoraire);
         panForm.add(new JLabel("Nombre d'heures :"));
@@ -133,6 +137,12 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
                     "Erreur de saisie", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        if (cbTypeVehicule.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this, "Choisissez le type de véhicule.",
+                    "Erreur de saisie", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String typeVehicule = (String) cbTypeVehicule.getSelectedItem();
         double prixHoraire;
         double nbHeures;
         try {
@@ -159,7 +169,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         txtPrixNet.setText(String.format("%.2f", prixNet));
 
         // Enregistrement dans MySQL
-        Location location = new Location(0, BAREME, client,
+        Location location = new Location(0, BAREME, client, typeVehicule,
                 estPrivilegie() ? "PRIVILEGIE" : "AUTRES",
                 prixHoraire, nbHeures, taux, prixBrut, reduction, prixNet, null);
         try {
@@ -187,6 +197,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
             for (Location l : dao.listerParBareme(BAREME)) {
                 modele.addRow(new Object[]{
                         l.getId(), l.getDateLocation().format(FORMAT_DATE), l.getClient(),
+                        l.getTypeVehicule(),
                         "PRIVILEGIE".equals(l.getCategorie()) ? "Privilégié" : "Autres",
                         String.format("%.2f", l.getPrixHoraire()),
                         String.format("%.2f", l.getNbHeures()), String.format("%.2f", l.getPrixBrut()),
@@ -225,6 +236,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
     /** « Annuler » : réinitialise le formulaire. */
     private void annuler() {
         txtClient.setText("");
+        cbTypeVehicule.setSelectedIndex(0);
         txtPrixHoraire.setText("");
         txtNbHeures.setText("");
         txtPrixBrut.setText("");
