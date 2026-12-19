@@ -7,6 +7,8 @@ Deux programmes événementiels (un par examen) :
 | `LocationVehicule2024` | 2024-2025 | 15 % | 0 % |
 | `FacturationLocation2025` | 2025-2026 | 11 % | 5 % |
 
+Catégorie choisie dans une liste déroulante (JComboBox).
+
 Boutons : **Prix Net** (calcule, affiche et enregistre dans MySQL), **Annuler** (vide le formulaire),
 **Fermer** (quitte l'application), **Supprimer la location** (efface la ligne choisie dans l'historique).
 

@@ -25,9 +25,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
     private final JTextField txtClient = new JTextField(10);
     private final JTextField txtPrixHoraire = new JTextField(10);
     private final JTextField txtNbHeures = new JTextField(10);
-    private final JRadioButton rbPrivilegie = new JRadioButton("Privilégié");
-    private final JRadioButton rbAutres = new JRadioButton("Autres");
-    private final ButtonGroup groupeCategorie = new ButtonGroup();
+    private final JComboBox<String> cbCategorie = new JComboBox<>(new String[]{"Privilégié", "Autres"});
 
     // Zones de résultat (non modifiables)
     private final JTextField txtPrixBrut = new JTextField(10);
@@ -52,9 +50,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         super("Facturation de location");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        groupeCategorie.add(rbPrivilegie);
-        groupeCategorie.add(rbAutres);
-        rbPrivilegie.setSelected(true);
+        cbCategorie.setSelectedIndex(0);
 
         for (JTextField t : new JTextField[]{txtPrixBrut, txtReduction, txtPrixNet}) {
             t.setEditable(false);
@@ -71,10 +67,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         panForm.add(new JLabel("Nombre d'heures :"));
         panForm.add(txtNbHeures);
         panForm.add(new JLabel("Catégorie du client :"));
-        JPanel panCategorie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        panCategorie.add(rbPrivilegie);
-        panCategorie.add(rbAutres);
-        panForm.add(panCategorie);
+        panForm.add(cbCategorie);
         panForm.add(new JLabel("Prix brut :"));
         panForm.add(txtPrixBrut);
         panForm.add(new JLabel("Réduction :"));
@@ -157,7 +150,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         }
 
         double prixBrut = arrondir(prixHoraire * nbHeures);
-        double taux = rbPrivilegie.isSelected() ? REMISE_PRIVILEGIE : REMISE_AUTRES;
+        double taux = estPrivilegie() ? REMISE_PRIVILEGIE : REMISE_AUTRES;
         double reduction = arrondir(prixBrut * taux / 100);
         double prixNet = prixBrut - reduction;
 
@@ -167,7 +160,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
 
         // Enregistrement dans MySQL
         Location location = new Location(0, BAREME, client,
-                rbPrivilegie.isSelected() ? "PRIVILEGIE" : "AUTRES",
+                estPrivilegie() ? "PRIVILEGIE" : "AUTRES",
                 prixHoraire, nbHeures, taux, prixBrut, reduction, prixNet, null);
         try {
             dao.ajouter(location);
@@ -175,6 +168,11 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         } catch (SQLException ex) {
             erreurBase(ex);
         }
+    }
+
+    /** Vrai si la catégorie choisie dans la liste déroulante est « Privilégié ». */
+    private boolean estPrivilegie() {
+        return "Privilégié".equals(cbCategorie.getSelectedItem());
     }
 
     /** Arrondit au centime (ainsi brut - réduction = net exactement). */
@@ -232,7 +230,7 @@ public class FacturationLocation2025 extends JFrame implements ActionListener {
         txtPrixBrut.setText("");
         txtReduction.setText("");
         txtPrixNet.setText("");
-        rbPrivilegie.setSelected(true);
+        cbCategorie.setSelectedIndex(0);
         table.clearSelection();
         txtClient.requestFocus();
     }
