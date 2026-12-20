@@ -45,6 +45,7 @@
 <main>
   <h1>🎹 Piano qui suit votre mélodie</h1>
   <p class="sub">Chantez, le piano rejoue. Ou apprenez une mélodie touche par touche.</p>
+  <div class="row" style="margin:4px 0"><span class="mut" id="etatson">🔇 Son en attente : touchez l'écran</span><button class="sec" id="testson" style="padding:6px 12px">🔊 Tester le son</button></div>
   <div id="clavier">
   <div id="kbwrap"><div id="kb"></div></div>
   <div class="legend"><span>← graves</span><span>Touchez les touches pour jouer</span><span>aiguës →</span></div>
@@ -145,7 +146,7 @@ function ctx(){actx=actx||new (window.AudioContext||window.webkitAudioContext)()
 let master=null;
 function chaine(){
   if(master)return master;
-  const a=ctx(),inp=a.createGain(),comp=a.createDynamicsCompressor();
+  const a=ctx(),inp=a.createGain(),comp=a.createDynamicsCompressor();inp.gain.value=.7;
   comp.threshold.value=-18;comp.ratio.value=3;
   const d=a.createDelay(.5);d.delayTime.value=.085;const fb=a.createGain();fb.gain.value=.28;const wet=a.createGain();wet.gain.value=.22;
   const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3500;
@@ -400,6 +401,29 @@ $("c-imp").onclick=()=>{
   catch(e){$("c-msg").textContent="Ce texte n'est pas une liste de cantiques valide."}
 };
 afficherCantiques();
+
+// --- Son : déverrouillage et suivi de l'état ---
+function etat(){
+  const e=$("etatson");if(!e)return;
+  if(!actx){e.textContent="🔇 Son en attente : touchez l'écran";return}
+  e.textContent=actx.state==="running"?"🔊 Son prêt":"🔇 Son bloqué ("+actx.state+") : touchez l'écran, et vérifiez le mode silencieux et le volume";
+}
+function debloquer(){
+  try{
+    const a=ctx();
+    if(!a.__ecoute){a.__ecoute=1;a.onstatechange=etat}
+    const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0);
+    a.resume().then(etat).catch(etat);
+  }catch(e){}
+  etat();
+}
+["pointerdown","touchend","click","keydown"].forEach(ev=>document.addEventListener(ev,debloquer,{passive:true}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&actx)actx.resume().then(etat).catch(etat)});
+$("testson").onclick=()=>{
+  deverrouiller();session("playback");debloquer();
+  piano(60,null,1.5,.8);setTimeout(()=>piano(64,null,1.5,.8),250);setTimeout(()=>piano(67,null,1.5,.8),500);
+  setTimeout(etat,300);
+};
 
 // --- Clavier ---
 const kb=$("kb"),KEY={};
