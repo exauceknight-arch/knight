@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piano qui suit votre mélodie</title>
+<meta name="description" content="Piano en ligne : chantez ou fredonnez une mélodie et le piano la rejoue en notes. Apprenez aussi des mélodies connues touche par touche.">
+<style>
+  :root{--bg:#0b1020;--card:#151b30;--line:#26304d;--txt:#e8ecf8;--mut:#9aa5c7;--acc:#6366f1;--ok:#22c55e;--bad:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+  main{max-width:760px;margin:auto;padding:18px 14px 40px;text-align:center}
+  h1{font-size:1.3rem;margin:6px 0 2px}.sub{color:var(--mut);font-size:.9rem;margin:0 0 14px}
+  button,select{font:inherit}
+  button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 18px;cursor:pointer}
+  button.sec{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+  button.rec{background:var(--bad)}
+  select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;text-align:left}
+  .card h2{font-size:1rem;margin:0 0 8px}
+  .mut{color:var(--mut);font-size:.85rem}
+  #status{min-height:1.5em;margin:8px 0}
+  #notes{letter-spacing:.04em;word-break:break-word;min-height:1.4em}
+  #kbwrap{overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+  #kb{position:relative;height:190px;min-width:860px;user-select:none;touch-action:manipulation}
+  .w,.b{position:absolute;top:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;font-size:.65rem}
+  .w{background:#f4f4f8;color:#667;border:1px solid #99a;border-radius:0 0 6px 6px;height:100%;padding-bottom:6px}
+  .b{background:#1a1a22;border-radius:0 0 4px 4px;height:62%;z-index:2;border:1px solid #000}
+  .w.on{background:#a5b4fc}.b.on{background:#6366f1}
+  .w.next{background:#bbf7d0;box-shadow:inset 0 -8px 0 var(--ok)}
+  .b.next{background:#16a34a}
+  .w.bad{background:#fecaca}
+  .legend{display:flex;justify-content:space-between;color:var(--mut);font-size:.7rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎹 Piano qui suit votre mélodie</h1>
+  <p class="sub">Chantez, le piano rejoue. Ou apprenez une mélodie touche par touche.</p>
+
+  <div class="card">
+    <h2>1. Chantez, le piano rejoue</h2>
+    <p class="mut">Fredonnez « la la la » une note après l'autre. Quand vous arrêtez, le piano rejoue votre mélodie, avec le même rythme.</p>
+    <div class="row">
+      <button id="rec">🎤 Chanter ma mélodie</button>
+      <button id="stop" class="rec" style="display:none">⏹ Terminer</button>
+      <button id="replay" class="sec" style="display:none">▶ Rejouer au piano</button>
+    </div>
+    <label class="mut"><input type="checkbox" id="live"> Jouer le piano en direct pendant que je chante (avec des écouteurs, sinon le micro entend le piano)</label>
+    <div id="status">Appuyez sur le bouton, puis fredonnez.</div>
+    <div id="notes"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Apprendre une mélodie</h2>
+    <div class="row">
+      <select id="song"></select>
+      <button id="listen" class="sec">🔊 Écouter</button>
+      <button id="learn">🎯 Pas à pas</button>
+    </div>
+    <div id="lmsg" class="mut">Choisissez une mélodie. « Pas à pas » vous montre quelle touche jouer et attend que vous la touchiez.</div>
+  </div>
+
+  <div id="kbwrap"><div id="kb"></div></div>
+  <div class="legend"><span>← graves</span><span>Touchez les touches pour jouer</span><span>aiguës →</span></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+const nom=m=>NOMS[((m%12)+12)%12];
+const LO=48,HI=84; // Do3 à Do6
+const NOIRE=[1,3,6,8,10];
+
+// --- Sons de piano (synthèse) ---
+let actx=null;
+function ctx(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();return actx}
+function piano(m,when,dur){
+  const a=ctx(),t=when==null?a.currentTime:when,f=440*Math.pow(2,(m-69)/12);
+  const len=Math.max(.5,Math.min(2.6,dur||2.2)*(1.3-(m-LO)/(HI-LO)*.5));
+  const out=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=Math.min(9000,f*8);
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.45,t+.006);out.gain.exponentialRampToValueAtTime(.0008,t+len);
+  out.connect(lp).connect(a.destination);
+  [[1,1],[2,.5],[3,.28],[4,.14],[5,.07],[6,.04]].forEach(([k,g])=>{
+    const o=a.createOscillator(),gg=a.createGain();o.type="sine";o.frequency.value=f*k*(1+0.0002*k*k);gg.gain.value=g/2;
+    o.connect(gg).connect(out);o.start(t);o.stop(t+len+.05);
+  });
+}
+
+// --- Clavier ---
+const kb=$("kb"),KEY={};
+(function build(){
+  let nw=0;for(let m=LO;m<=HI;m++)if(!NOIRE.includes(m%12))nw++;
+  const W=100/nw;let wi=0;
+  for(let m=LO;m<=HI;m++){
+    const d=document.createElement("div");d.dataset.m=m;
+    if(!NOIRE.includes(m%12)){d.className="w";d.style.left=(wi*W)+"%";d.style.width=W+"%";if(m%12===0)d.textContent="Do"+(Math.floor(m/12)-1);wi++}
+    else{d.className="b";d.style.left=(wi*W-W*.3)+"%";d.style.width=(W*.6)+"%"}
+    d.addEventListener("pointerdown",e=>{e.preventDefault();touche(m)});
+    kb.appendChild(d);KEY[m]=d;
+  }
+  setTimeout(()=>{const w=$("kbwrap");w.scrollLeft=(w.scrollWidth-w.clientWidth)*.28},0);
+})();
+function allumer(m,ms){const k=KEY[m];if(!k)return;k.classList.add("on");setTimeout(()=>k.classList.remove("on"),ms||300)}
+function dansClavier(m){while(m<LO)m+=12;while(m>HI)m-=12;return m}
+
+// --- Pas à pas ---
+const SONGS=[
+ {nom:"Frère Jacques",n:[60,62,64,60,60,62,64,60,64,65,67,64,65,67,67,69,67,65,64,60,67,69,67,65,64,60,60,55,60,60,55,60]},
+ {nom:"Ah ! vous dirai-je, maman (Twinkle Twinkle)",n:[60,60,67,67,69,69,67,65,65,64,64,62,62,60]},
+ {nom:"Au clair de la lune",n:[60,60,60,62,64,62,60,64,62,62,60]},
+ {nom:"Ode à la joie (Beethoven)",n:[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62]},
+ {nom:"Joyeux anniversaire",n:[67,67,69,67,72,71,67,67,69,67,74,72,67,67,79,76,72,71,69,77,77,76,72,74,72]},
+ {nom:"Jingle Bells",n:[64,64,64,64,64,64,64,67,60,62,64]},
+ {nom:"Pour Élise (début)",n:[76,75,76,75,76,71,74,72,69]}
+];
+SONGS.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s.nom;$("song").appendChild(o)});
+let timers=[],etape=-1,cible=null;
+function arreter(){timers.forEach(clearTimeout);timers=[];etape=-1;Object.values(KEY).forEach(k=>k.classList.remove("next"))}
+$("listen").onclick=()=>{
+  arreter();const s=SONGS[$("song").value];$("lmsg").textContent="🔊 "+s.n.map(nom).join(" ");
+  s.n.forEach((m,i)=>timers.push(setTimeout(()=>{piano(m,null,1.2);allumer(m,380)},i*480)));
+};
+$("learn").onclick=()=>{arreter();etape=0;montrer()};
+function montrer(){
+  const s=SONGS[$("song").value];Object.values(KEY).forEach(k=>k.classList.remove("next"));
+  if(etape>=s.n.length){$("lmsg").textContent="🎉 Bravo, vous avez joué toute la mélodie !";etape=-1;return}
+  cible=s.n[etape];KEY[cible].classList.add("next");
+  $("lmsg").textContent="Touche "+(etape+1)+"/"+s.n.length+" : jouez le "+nom(cible);
+  const w=$("kbwrap"),k=KEY[cible],x=k.offsetLeft-w.clientWidth/2;if(x>=0||w.scrollLeft>0)w.scrollTo({left:Math.max(0,x),behavior:"smooth"});
+}
+function touche(m){
+  piano(m);allumer(m,350);
+  if(etape>=0){
+    if(m===cible){etape++;setTimeout(montrer,250)}
+    else{const k=KEY[m];k.classList.add("bad");setTimeout(()=>k.classList.remove("bad"),250);$("lmsg").textContent="Pas celle-là. Cherchez le "+nom(cible)+" (touche en vert)."}
+  }
+}
+
+// --- Chanter, le piano rejoue ---
+function yin(buf,sr){
+  const W=Math.floor(buf.length/2),tauMax=Math.min(W-1,Math.floor(sr/80)),tauMin=Math.max(2,Math.floor(sr/1000));
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+  if(rms<0.01)return {f:-1,rms};
+  const d=new Float32Array(tauMax+1);
+  for(let t=1;t<=tauMax;t++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x}d[t]=s}
+  const c=new Float32Array(tauMax+1);c[0]=1;let run=0;
+  for(let t=1;t<=tauMax;t++){run+=d[t];c[t]=d[t]*t/(run||1)}
+  let tau=-1;
+  for(let t=tauMin;t<tauMax;t++){if(c[t]<0.15){while(t+1<tauMax&&c[t+1]<c[t])t++;tau=t;break}}
+  if(tau<0)return {f:-1,rms};
+  const a=c[tau-1],b=c[tau],e=c[tau+1],den=a-2*b+e,sh=den?0.5*(a-e)/den:0;
+  return {f:sr/(tau+sh),rms};
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+let stream=null,an=null,melodie=[];
+async function micro(){
+  if(window.self!==window.top)throw Object.assign(new Error("la page est dans un cadre qui bloque le micro. Ouvrez-la directement dans le navigateur."),{name:"Cadre"});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("micro non disponible ici (utilisez Chrome, Edge ou Firefox, en https)."),{name:"Indisponible"});
+  if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const a=ctx();if(!an){an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(stream).connect(an)}
+}
+$("rec").onclick=async()=>{
+  arreter();
+  try{$("status").textContent="Autorisez le micro si le navigateur le demande…";await micro()}
+  catch(e){const aide={NotAllowedError:"autorisation refusée : autorisez le micro dans les réglages du site puis rechargez.",NotFoundError:"aucun micro détecté.",NotReadableError:"le micro est utilisé par une autre application.",SecurityError:"contexte non sécurisé : ouvrez la page en https."};
+    $("status").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);return}
+  $("rec").style.display="none";$("replay").style.display="none";$("stop").style.display="inline-block";
+  $("status").textContent="🎤 Je vous écoute… fredonnez une note après l'autre";$("notes").textContent="";
+  melodie=[];
+  const buf=new Float32Array(an.fftSize),t0=performance.now();
+  let hist=[],courant=null,start=0,lastVoiced=0,voiced=0;
+  const fermer=t=>{if(courant!=null&&t-start>=90)melodie.push({m:courant,t:start,d:t-start});courant=null};
+  const timer=setInterval(()=>{
+    const t=performance.now()-t0;
+    an.getFloatTimeDomainData(buf);
+    const r=yin(buf,ctx().sampleRate);
+    if(r.f>0){
+      const m=69+12*Math.log2(r.f/440);hist.push(m);if(hist.length>3)hist.shift();voiced++;lastVoiced=t;
+      const mm=med(hist);
+      if(courant==null){courant=dansClavier(Math.round(mm));start=t;
+        if($("live").checked)piano(courant,null,1);allumer(courant,300);
+      }else if(hist.length>=3&&Math.abs(dansClavier(Math.round(mm))-courant)>=1&&Math.abs(mm-(courant+(Math.round(mm)>courant?0.5:-0.5)))>0.3){
+        fermer(t);courant=dansClavier(Math.round(mm));start=t;
+        if($("live").checked)piano(courant,null,1);allumer(courant,300);
+      }
+    }else{hist=[];if(courant!=null&&t-lastVoiced>120)fermer(lastVoiced)}
+    $("notes").textContent=melodie.map(x=>nom(x.m)).join(" ")+(courant!=null?" "+nom(courant):"");
+    if(t>20000||(voiced>20&&t-lastVoiced>1600))fin();
+  },30);
+  function fin(){
+    clearInterval(timer);fermer(performance.now()-t0);
+    $("stop").style.display="none";$("rec").style.display="inline-block";
+    if(melodie.length){$("replay").style.display="inline-block";$("status").textContent="J'ai compris "+melodie.length+" notes. Voici le piano :";rejouer()}
+    else $("status").textContent="Je n'ai entendu aucune note. Fredonnez plus près du micro, dans un endroit calme.";
+  }
+  $("stop").onclick=fin;
+};
+function rejouer(){
+  if(!melodie.length)return;arreter();
+  const t0=melodie[0].t;
+  melodie.forEach(n=>timers.push(setTimeout(()=>{piano(n.m,null,Math.max(.5,n.d/1000+.5));allumer(n.m,Math.max(200,n.d))},(n.t-t0)+100)));
+}
+$("replay").onclick=rejouer;
+</script>
+</body>
+</html>
