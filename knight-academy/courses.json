@@ -1,0 +1,24 @@
+[
+  {
+    "id": "python",
+    "titre": "Python : de zéro à expert",
+    "prix": 20,
+    "niveau": "Débutant",
+    "duree": "100 séances d'1 heure",
+    "resume": "15 modules, des bases jusqu'aux réseaux et à la cybersécurité, avec un projet à chaque étape.",
+    "programme": ["Les bases : variables, décisions, boucles, listes", "Fonctions, fichiers, erreurs, modules", "Programmation orientée objet", "Applications avec interface graphique", "Internet, API et automatisation", "Python pour les réseaux et la cybersécurité", "Projet final publié sur GitHub"],
+    "video": "",
+    "paiement": ""
+  },
+  {
+    "id": "reparation-pc",
+    "titre": "Réparation et dépannage de PC",
+    "prix": 20,
+    "niveau": "Débutant",
+    "duree": "8 semaines",
+    "resume": "Reconnaître les pièces, diagnostiquer les pannes, réparer Windows, sauver des données et trouver ses premiers clients.",
+    "programme": ["Les pièces d'un PC et la sécurité", "Diagnostic : symptômes, tests, outils gratuits", "Démonter, remonter, nettoyer", "Réparer Windows : démarrage, mode sans échec, réinstallation", "Disques et sauvegarde de données", "Virus et sécurité de base", "Réseau de base", "Prix, devis et premiers clients"],
+    "video": "",
+    "paiement": ""
+  }
+]
