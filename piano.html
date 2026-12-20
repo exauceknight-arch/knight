@@ -95,6 +95,9 @@
       <select id="c-art"></select>
     </div>
     <div class="row"><select id="c-cat"></select></div>
+    <div class="row"><input id="c-yt" placeholder="Lien YouTube du cantique (facultatif)" style="width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"></div>
+    <div class="mut" style="margin-bottom:6px">Écouter sur YouTube :</div>
+    <div class="row" id="c-arts"></div>
     <div class="row"><button id="c-save">💾 Enregistrer la mélodie que je viens de chanter</button></div>
     <div class="mut" id="c-sug"></div>
     <p class="mut" style="margin-bottom:4px">Ou tapez les notes, séparées par des espaces. Exemple : <code>Do Ré Mi Fa Sol:2 La Sol:2</code> (« :2 » double la durée, « # » dièse, « b » bémol, chiffre = octave).</p>
@@ -299,6 +302,13 @@ const CATS=[["adoration","🙏 Adoration (très lent)"],["recueil","🕊️ Recu
 const ARTISTES=["Jules Kayembe","BK Tabernacle","Lifoko Sylvain","Akuala","Patrice Mubiayi","Autre cantique du message"];
 CATS.forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v;$("c-cat").appendChild(o)});
 ARTISTES.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;$("c-art").appendChild(o)});
+const ytRech=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+const ytOk=u=>/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//i.test(u);
+ARTISTES.filter(a=>!a.startsWith("Autre")).forEach(a=>{
+  const l=document.createElement("a");l.href=ytRech(a+" cantique");l.target="_blank";l.rel="noopener";l.textContent="▶ "+a;
+  l.style.cssText="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:#a5b4fc;text-decoration:none;font-size:.9rem";
+  $("c-arts").appendChild(l);
+});
 let cantiques=[];try{cantiques=JSON.parse(localStorage.getItem("cantiques")||"[]")}catch(e){}
 const sauve=()=>{try{localStorage.setItem("cantiques",JSON.stringify(cantiques))}catch(e){}};
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -320,7 +330,9 @@ function ajouter(notes){
   const titre=$("c-titre").value.trim();
   if(!titre){$("c-msg").textContent="Écrivez d'abord le titre du cantique.";return}
   if(notes.length<3){$("c-msg").textContent="Il faut au moins 3 notes.";return}
-  cantiques.push({id:Date.now(),titre,artiste:$("c-art").value,cat:$("c-cat").value,n:notes});sauve();
+  const yt=$("c-yt").value.trim();
+  if(yt&&!ytOk(yt)){$("c-msg").textContent="Le lien doit commencer par https://www.youtube.com/ ou https://youtu.be/";return}
+  cantiques.push({id:Date.now(),titre,artiste:$("c-art").value,cat:$("c-cat").value,yt,n:notes});sauve();$("c-yt").value="";
   $("c-msg").textContent="« "+titre+" » ajouté ("+notes.length+" notes).";$("c-titre").value="";afficherCantiques();
 }
 $("c-save").onclick=()=>{
@@ -362,8 +374,11 @@ function afficherCantiques(){
       r.innerHTML="<span>"+esc(c.titre)+"<br><small>"+esc(c.artiste)+" · "+c.n.length+" notes</small></span>";
       const b=document.createElement("span");
       const pl=document.createElement("button");pl.textContent="▶";pl.onclick=()=>jouerCantique(c);
+      const yl=document.createElement("a");yl.href=(c.yt&&ytOk(c.yt))?c.yt:ytRech(c.titre+" "+(c.artiste.startsWith("Autre")?"cantique":c.artiste));
+      yl.target="_blank";yl.rel="noopener";yl.textContent="YouTube";yl.title=c.yt?"Ouvrir la vidéo":"Chercher sur YouTube";
+      yl.style.cssText="background:#dc2626;color:#fff;border-radius:10px;padding:8px 12px;text-decoration:none;font-size:.9rem;display:inline-block";
       const rm=document.createElement("button");rm.className="sec";rm.textContent="✕";rm.onclick=()=>{if(confirm("Supprimer « "+c.titre+" » ?")){cantiques=cantiques.filter(x=>x.id!==c.id);sauve();afficherCantiques()}};
-      b.append(pl," ",rm);r.appendChild(b);d.appendChild(r);
+      b.append(pl," ",yl," ",rm);r.appendChild(b);d.appendChild(r);
     });
     box.appendChild(d);
   });
