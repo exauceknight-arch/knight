@@ -56,8 +56,10 @@ function consigne(){const c=CORDES[guided];return `Corde ${c[2]} : jouez le ${c[
 $("guide").onclick=()=>{guided=0;okSince=0;$("guide").textContent=consigne();};
 $("start").onclick=async()=>{
   try{
+    if(window.self!==window.top)throw Object.assign(new Error("la page est affichée dans un cadre (aperçu) qui bloque le micro. Ouvrez le fichier directement dans un onglet du navigateur."),{name:"Cadre"});
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("micro non disponible ici. Utilisez Chrome, Edge ou Firefox, avec un fichier ouvert directement (pas en aperçu) ou via http://localhost."),{name:"Indisponible"});
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
     an.fftSize=4096;src.connect(an);$("start").style.display="none";$("guide").style.display="inline-block";
     const buf=new Float32Array(an.fftSize);
     (function loop(){
@@ -86,7 +88,9 @@ $("start").onclick=async()=>{
       }
       requestAnimationFrame(loop);
     })();
-  }catch(e){$("msg").textContent="Micro refusé ou indisponible : "+e.message;}
+  }catch(e){
+    const aide={NotAllowedError:"autorisation refusée. Cliquez sur l'icône de cadenas à gauche de l'adresse, autorisez le micro, puis rechargez la page.",NotFoundError:"aucun micro détecté. Branchez un micro ou vérifiez les réglages du système.",NotReadableError:"le micro est utilisé par une autre application. Fermez-la et réessayez.",SecurityError:"contexte non sécurisé. Ouvrez la page via http://localhost ou https."};
+    $("msg").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);}
 };
 </script>
 </body>
