@@ -61,7 +61,21 @@
   </div>
 
   <div class="card">
-    <h2>2. Apprendre une mélodie</h2>
+    <h2>2. Ambiance musicale pour la prédication</h2>
+    <p class="mut">Une nappe douce et quelques notes de piano jouent en boucle, sans fin, en arrière-plan pendant que vous parlez. Réglez le volume assez bas pour qu'on entende bien la voix.</p>
+    <div class="row">
+      <select id="amb"></select>
+      <select id="tona" aria-label="Tonalité"></select>
+    </div>
+    <div class="row" style="align-items:center">
+      <label class="mut">Lenteur <input type="range" id="ambbpm" min="44" max="84" value="60" style="vertical-align:middle"> <span id="ambbpmv">60</span></label>
+      <label class="mut">Volume <input type="range" id="ambvol" min="5" max="100" value="45" style="vertical-align:middle"></label>
+    </div>
+    <div class="row"><button id="ambgo">🕊️ Lancer l'ambiance</button></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Apprendre une mélodie</h2>
     <div class="row">
       <select id="song"></select>
       <button id="listen" class="sec">🔊 Écouter</button>
@@ -109,7 +123,7 @@ function bruitMarteau(a){
   return bruit=b;
 }
 // m : note MIDI, vel : force de 0,2 à 1
-function piano(m,when,dur,vel){
+function piano(m,when,dur,vel,dest){
   const a=ctx(),t=when==null?a.currentTime:when,f=440*Math.pow(2,(m-69)/12);
   vel=Math.max(.2,Math.min(1,vel==null?.7:vel));
   const reg=(m-LO)/(HI-LO);
@@ -118,7 +132,7 @@ function piano(m,when,dur,vel){
   const pic=.5*vel+.1;
   out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(pic,t+.004);
   out.gain.exponentialRampToValueAtTime(pic*.35,t+.35);out.gain.exponentialRampToValueAtTime(.0008,t+len);
-  out.connect(lp).connect(chaine());
+  out.connect(lp).connect(dest||chaine());
   [[1,1],[2,.55],[3,.32],[4,.18],[5,.1],[6,.06],[7,.03]].forEach(([k,g])=>{
     const inh=Math.sqrt(1+0.0004*k*k);
     [-1,1].forEach(c=>{
@@ -128,7 +142,7 @@ function piano(m,when,dur,vel){
   });
   const nz=a.createBufferSource(),ng=a.createGain(),bp=a.createBiquadFilter();
   nz.buffer=bruitMarteau(a);bp.type="bandpass";bp.frequency.value=Math.min(6000,f*4);ng.gain.value=.5*vel;
-  nz.connect(bp).connect(ng).connect(chaine());nz.start(t);
+  nz.connect(bp).connect(ng).connect(dest||chaine());nz.start(t);
 }
 
 // --- Batterie synthétique ---
@@ -188,6 +202,53 @@ $("solo").onclick=()=>{
     const pas=60/(+$("bpm").value)/4;
     while(next<a.currentTime+.25){pasBatterie($("style").value,step%16,next);next+=pas;step++}
   },25);
+};
+
+// --- Ambiance pour la prédication ---
+const AMB={
+  recueil:{nom:"Recueillement",ch:[[0,"M"],[9,"m"],[5,"M"],[7,"M"]]},
+  esper:{nom:"Espérance",ch:[[0,"M"],[7,"M"],[9,"m"],[5,"M"]]},
+  paix:{nom:"Paix",ch:[[5,"M"],[0,"M"],[7,"M"],[9,"m"]]}
+};
+const TONS={"Do":0,"Ré":2,"Mi♭":3,"Fa":5,"Sol":7,"La":9};
+Object.entries(AMB).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.nom;$("amb").appendChild(o)});
+Object.entries(TONS).forEach(([k,v])=>{const o=document.createElement("option");o.value=v;o.textContent="Ton de "+k;$("tona").appendChild(o)});
+$("ambbpm").oninput=()=>{$("ambbpmv").textContent=$("ambbpm").value};
+let ambTimer=null,ambGain=null;
+$("ambvol").oninput=()=>{if(ambGain)ambGain.gain.setTargetAtTime(+$("ambvol").value/100,ctx().currentTime,.1)};
+function nappe(m,t,dur,dest){
+  const a=ctx(),f=440*Math.pow(2,(m-69)/12),g=a.createGain(),lp=a.createBiquadFilter();
+  lp.type="lowpass";lp.frequency.value=1100;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+1.6);g.gain.setValueAtTime(.09,t+dur-.4);g.gain.linearRampToValueAtTime(0,t+dur+1.4);
+  g.connect(lp).connect(dest);
+  [[ "triangle",1],["sine",.6]].forEach(([ty,k])=>{
+    [-1,1].forEach(c=>{const o=a.createOscillator(),gg=a.createGain();o.type=ty;o.frequency.value=f*(1+c*.0012);gg.gain.value=k/2;o.connect(gg).connect(g);o.start(t);o.stop(t+dur+1.5)});
+  });
+}
+function mesureAmbiance(idx,T,beat){
+  const prog=AMB[$("amb").value].ch,ton=+$("tona").value,[root,q]=prog[idx%prog.length];
+  const r=(root+ton)%12,tri=[r,r+(q==="M"?4:3),r+7];
+  const dur=beat*4;
+  tri.forEach(n=>nappe(48+n,T,dur,ambGain));
+  nappe(36+r,T,dur,ambGain);                // basse
+  const hautes=tri.map(n=>72+n-12*(n>=7?1:0));
+  const motif=[0,1,2,1];                     // quatre notes douces par mesure
+  motif.forEach((k,i)=>piano(hautes[k],T+i*beat,2,.24,ambGain));
+}
+$("ambgo").onclick=()=>{
+  if(ambTimer){
+    clearInterval(ambTimer);ambTimer=null;
+    if(ambGain){const g=ambGain;g.gain.setTargetAtTime(0,ctx().currentTime,.5);setTimeout(()=>g.disconnect(),3000);ambGain=null}
+    $("ambgo").textContent="🕊️ Lancer l'ambiance";return;
+  }
+  deverrouiller();session("playback");const a=ctx();
+  ambGain=a.createGain();ambGain.gain.value=0;ambGain.gain.setTargetAtTime(+$("ambvol").value/100,a.currentTime,.6);ambGain.connect(chaine());
+  let next=a.currentTime+.2,idx=0;$("ambgo").textContent="⏹ Arrêter l'ambiance";
+  const tick=()=>{
+    const beat=60/(+$("ambbpm").value);
+    while(next<a.currentTime+2){mesureAmbiance(idx,next,beat);next+=beat*4;idx++}
+  };
+  tick();ambTimer=setInterval(tick,400);
 };
 
 // --- Clavier ---
