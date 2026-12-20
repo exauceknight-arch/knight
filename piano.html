@@ -47,8 +47,15 @@
       <button id="stop" class="rec" style="display:none">⏹ Terminer</button>
       <button id="replay" class="sec" style="display:none">▶ Rejouer au piano</button>
     </div>
-    <label class="mut"><input type="checkbox" id="live"> Jouer le piano en direct pendant que je chante (avec des écouteurs, sinon le micro entend le piano)</label>
-    <label class="mut"><input type="checkbox" id="parfait" checked> Rythme parfait : le piano remet vos notes en mesure (décochez pour garder votre rythme exact)</label>
+    <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="live"> Jouer le piano en direct pendant que je chante (avec des écouteurs, sinon le micro entend le piano)</label>
+    <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="parfait" checked> Rythme parfait : le piano remet vos notes en mesure (décochez pour garder votre rythme exact)</label>
+    <div class="row" style="align-items:center">
+      <label class="mut"><input type="checkbox" id="batt"> 🥁 Accompagner avec la batterie</label>
+      <select id="style"></select>
+      <label class="mut">Tempo <input type="range" id="bpm" min="60" max="160" value="100" style="vertical-align:middle"> <span id="bpmv">100</span></label>
+      <button class="sec" id="solo">🥁 Batterie seule</button>
+    </div>
+    <div class="mut" id="bmsg">La batterie remet aussi vos notes en mesure sur le tempo choisi. Pour chanter sur la batterie, utilisez des écouteurs.</div>
     <div id="status">Appuyez sur le bouton, puis fredonnez.</div>
     <div id="notes"></div>
   </div>
@@ -124,6 +131,65 @@ function piano(m,when,dur,vel){
   nz.connect(bp).connect(ng).connect(chaine());nz.start(t);
 }
 
+// --- Batterie synthétique ---
+const STYLES={
+  rock:{nom:"Rock",k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14],o:[]},
+  pop:{nom:"Pop",k:[0,6,8,11],s:[4,12],h:[0,2,4,6,8,10,12,14],o:[14]},
+  ballade:{nom:"Ballade lente",k:[0,10],s:[8],h:[0,4,8,12],o:[]},
+  rumba:{nom:"Afro / rumba (simple)",k:[0,8],s:[3,6,10,13],h:[0,2,4,6,8,10,12,14],o:[]}
+};
+Object.entries(STYLES).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.nom;$("style").appendChild(o)});
+$("bpm").oninput=()=>{$("bpmv").textContent=$("bpm").value};
+let bruitL=null;
+function bruitLong(a){
+  if(bruitL)return bruitL;
+  const n=Math.floor(a.sampleRate*.3),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  return bruitL=b;
+}
+function tambour(type,t,v){
+  const a=ctx(),dest=chaine();
+  if(type==="k"){
+    const o=a.createOscillator(),g=a.createGain();o.type="sine";
+    o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);
+    o.connect(g).connect(dest);o.start(t);o.stop(t+.35);
+  }else if(type==="s"){
+    const n=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
+    n.buffer=bruitLong(a);bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.8;
+    g.gain.setValueAtTime(.55*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+    n.connect(bp).connect(g).connect(dest);n.start(t);n.stop(t+.2);
+    const o=a.createOscillator(),og=a.createGain();o.type="triangle";o.frequency.value=190;
+    og.gain.setValueAtTime(.3*v,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(dest);o.start(t);o.stop(t+.12);
+  }else{
+    const n=a.createBufferSource(),hp=a.createBiquadFilter(),g=a.createGain(),ouvert=type==="o";
+    n.buffer=bruitLong(a);hp.type="highpass";hp.frequency.value=7000;
+    g.gain.setValueAtTime((ouvert?.2:.16)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+(ouvert?.22:.045));
+    n.connect(hp).connect(g).connect(dest);n.start(t);n.stop(t+.25);
+  }
+}
+function pasBatterie(style,step,t){
+  const st=STYLES[style];
+  if(st.k.includes(step))tambour("k",t,1);
+  if(st.s.includes(step))tambour("s",t,step%8===4?1:.7);
+  if(st.o.includes(step))tambour("o",t,.8);
+  else if(st.h.includes(step))tambour("h",t,step%4===0?1:.6);
+}
+function batterie(style,T,pas,mesures){
+  for(let i=0;i<mesures*16;i++)pasBatterie(style,i%16,T+i*pas);
+}
+// Batterie seule en boucle
+let soloTimer=null;
+$("solo").onclick=()=>{
+  if(soloTimer){clearInterval(soloTimer);soloTimer=null;$("solo").textContent="🥁 Batterie seule";return}
+  deverrouiller();session("playback");const a=ctx();
+  let next=a.currentTime+.1,step=0;$("solo").textContent="⏹ Arrêter la batterie";
+  soloTimer=setInterval(()=>{
+    const pas=60/(+$("bpm").value)/4;
+    while(next<a.currentTime+.25){pasBatterie($("style").value,step%16,next);next+=pas;step++}
+  },25);
+};
+
 // --- Clavier ---
 const kb=$("kb"),KEY={};
 (function build(){
@@ -156,7 +222,11 @@ let timers=[],etape=-1,cible=null;
 function arreter(){timers.forEach(clearTimeout);timers=[];etape=-1;Object.values(KEY).forEach(k=>k.classList.remove("next"))}
 $("listen").onclick=()=>{
   deverrouiller();session("playback");arreter();const s=SONGS[$("song").value];$("lmsg").textContent="🔊 "+s.n.map(nom).join(" ");
-  s.n.forEach((m,i)=>timers.push(setTimeout(()=>{piano(m,null,1.2);allumer(m,380)},i*480)));
+  const dr=$("batt").checked;
+  if(dr){const bpm=+$("bpm").value,q=60/bpm,T=ctx().currentTime+.15;
+    s.n.forEach((m,i)=>{piano(m,T+i*q,1.2);timers.push(setTimeout(()=>allumer(m,380),150+i*q*1000))});
+    batterie($("style").value,T,q/4,Math.ceil(s.n.length/4)+1);
+  }else s.n.forEach((m,i)=>timers.push(setTimeout(()=>{piano(m,null,1.2);allumer(m,380)},i*480)));
 };
 $("learn").onclick=()=>{arreter();etape=0;montrer()};
 function montrer(){
@@ -268,9 +338,9 @@ $("rec").onclick=async()=>{
   $("stop").onclick=fin;
 };
 // Rythme parfait : on cherche l'unité de temps qui colle le mieux aux durées chantées
-function quantifier(){
-  const ds=melodie.map(n=>n.d/1000);let best=.3,err=1e9;
-  for(let u=.12;u<=.7;u+=.01){
+function quantifier(imposee){
+  const ds=melodie.map(n=>n.d/1000);let best=imposee||.3,err=1e9;
+  for(let u=imposee?9:.12;u<=.7;u+=.01){
     let e=0;ds.forEach(d=>{const k=Math.max(1,Math.round(d/u));e+=Math.abs(d-k*u)/d});
     e=e/ds.length+u*0.05;if(e<err){err=e;best=u}
   }
@@ -287,12 +357,18 @@ function detail(){
 }
 function rejouer(){
   if(!melodie.length)return;arreter();deverrouiller();session("playback");
-  const parfait=$("parfait").checked,t0=parfait?melodie[0].tq:melodie[0].t;
-  $("status").textContent="🔊 Lecture au piano… Si vous n'entendez rien : désactivez le mode silencieux de l'iPhone et montez le volume.";
+  const dr=$("batt").checked,bpm=+$("bpm").value,pas=60/bpm/4;
+  if(dr)quantifier(60/bpm/2);  // une croche = 2 pas de batterie
+  const parfait=$("parfait").checked||dr,t0=parfait?melodie[0].tq:melodie[0].t;
+  $("status").textContent="🔊 Lecture au piano"+(dr?" avec la batterie":"")+"… Si vous n'entendez rien : désactivez le mode silencieux de l'iPhone et montez le volume.";
+  const T=ctx().currentTime+.15;
+  let fin=0;
   melodie.forEach(n=>{
-    const at=(parfait?n.tq:n.t)-t0+100,d=parfait?n.dq:n.d;
-    timers.push(setTimeout(()=>{piano(n.m,null,Math.max(.6,d/1000+.6),n.v);allumer(n.m,Math.max(200,d))},at));
+    const at=(parfait?n.tq:n.t)-t0,d=parfait?n.dq:n.d;fin=Math.max(fin,at+d);
+    piano(n.m,T+at/1000,Math.max(.6,d/1000+.6),n.v);
+    timers.push(setTimeout(()=>allumer(n.m,Math.max(200,d)),at+150));
   });
+  if(dr)batterie($("style").value,T,pas,Math.ceil((fin/1000+.4)/(16*pas)));
 }
 $("replay").onclick=rejouer;
 </script>
