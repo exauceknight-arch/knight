@@ -40,14 +40,15 @@
   <p class="sub">Chantez, le piano rejoue. Ou apprenez une mélodie touche par touche.</p>
 
   <div class="card">
-    <h2>1. Chantez, le piano rejoue</h2>
-    <p class="mut">Fredonnez « la la la » une note après l'autre. Quand vous arrêtez, le piano rejoue votre mélodie, avec le même rythme.</p>
+    <h2>1. Chantez, le piano rejoue comme un expert</h2>
+    <p class="mut">Fredonnez « la la la » une note après l'autre. Le piano trouve chaque note exacte, avec son octave, garde la force de votre voix et rejoue en mesure.</p>
     <div class="row">
       <button id="rec">🎤 Chanter ma mélodie</button>
       <button id="stop" class="rec" style="display:none">⏹ Terminer</button>
       <button id="replay" class="sec" style="display:none">▶ Rejouer au piano</button>
     </div>
     <label class="mut"><input type="checkbox" id="live"> Jouer le piano en direct pendant que je chante (avec des écouteurs, sinon le micro entend le piano)</label>
+    <label class="mut"><input type="checkbox" id="parfait" checked> Rythme parfait : le piano remet vos notes en mesure (décochez pour garder votre rythme exact)</label>
     <div id="status">Appuyez sur le bouton, puis fredonnez.</div>
     <div id="notes"></div>
   </div>
@@ -70,6 +71,7 @@
 const $=id=>document.getElementById(id);
 const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
 const nom=m=>NOMS[((m%12)+12)%12];
+const nomO=m=>nom(m)+(Math.floor(m/12)-1);
 const LO=48,HI=84; // Do3 à Do6
 const NOIRE=[1,3,6,8,10];
 
@@ -82,16 +84,44 @@ function deverrouiller(){
   try{if(!calme){calme=new Audio("data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");calme.loop=true;calme.setAttribute("playsinline","")}calme.play().catch(()=>{})}catch(e){}
 }
 function ctx(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();return actx}
-function piano(m,when,dur){
+let master=null;
+function chaine(){
+  if(master)return master;
+  const a=ctx(),inp=a.createGain(),comp=a.createDynamicsCompressor();
+  comp.threshold.value=-18;comp.ratio.value=3;
+  const d=a.createDelay(.5);d.delayTime.value=.085;const fb=a.createGain();fb.gain.value=.28;const wet=a.createGain();wet.gain.value=.22;
+  const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=3500;
+  inp.connect(comp);inp.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(comp);
+  comp.connect(a.destination);master=inp;return inp;
+}
+let bruit=null;
+function bruitMarteau(a){
+  if(bruit)return bruit;
+  const n=a.sampleRate*0.04,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  return bruit=b;
+}
+// m : note MIDI, vel : force de 0,2 à 1
+function piano(m,when,dur,vel){
   const a=ctx(),t=when==null?a.currentTime:when,f=440*Math.pow(2,(m-69)/12);
-  const len=Math.max(.5,Math.min(2.6,dur||2.2)*(1.3-(m-LO)/(HI-LO)*.5));
-  const out=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=Math.min(9000,f*8);
-  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.45,t+.006);out.gain.exponentialRampToValueAtTime(.0008,t+len);
-  out.connect(lp).connect(a.destination);
-  [[1,1],[2,.5],[3,.28],[4,.14],[5,.07],[6,.04]].forEach(([k,g])=>{
-    const o=a.createOscillator(),gg=a.createGain();o.type="sine";o.frequency.value=f*k*(1+0.0002*k*k);gg.gain.value=g/2;
-    o.connect(gg).connect(out);o.start(t);o.stop(t+len+.05);
+  vel=Math.max(.2,Math.min(1,vel==null?.7:vel));
+  const reg=(m-LO)/(HI-LO);
+  const len=Math.max(.7,Math.min(3.4,(dur||2.4)*(1.5-reg*.9)));
+  const out=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=Math.min(12000,f*(3+vel*9));
+  const pic=.5*vel+.1;
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(pic,t+.004);
+  out.gain.exponentialRampToValueAtTime(pic*.35,t+.35);out.gain.exponentialRampToValueAtTime(.0008,t+len);
+  out.connect(lp).connect(chaine());
+  [[1,1],[2,.55],[3,.32],[4,.18],[5,.1],[6,.06],[7,.03]].forEach(([k,g])=>{
+    const inh=Math.sqrt(1+0.0004*k*k);
+    [-1,1].forEach(c=>{
+      const o=a.createOscillator(),gg=a.createGain();o.type="sine";o.frequency.value=f*k*inh*(1+c*0.0004);gg.gain.value=g/4;
+      o.connect(gg).connect(out);o.start(t);o.stop(t+len+.05);
+    });
   });
+  const nz=a.createBufferSource(),ng=a.createGain(),bp=a.createBiquadFilter();
+  nz.buffer=bruitMarteau(a);bp.type="bandpass";bp.frequency.value=Math.min(6000,f*4);ng.gain.value=.5*vel;
+  nz.connect(bp).connect(ng).connect(chaine());nz.start(t);
 }
 
 // --- Clavier ---
@@ -177,41 +207,92 @@ $("rec").onclick=async()=>{
   $("status").textContent="🎤 Je vous écoute… fredonnez une note après l'autre";$("notes").textContent="";
   melodie=[];
   const buf=new Float32Array(an.fftSize),t0=performance.now();
-  let hist=[],courant=null,start=0,lastVoiced=0,voiced=0;
-  const fermer=t=>{if(courant!=null&&t-start>=90)melodie.push({m:courant,t:start,d:t-start});courant=null};
+  let hist=[],courant=null,start=0,lastVoiced=0,voiced=0,cand=null,candN=0,moy=0,pic=0,fl=[],pend=null,pendN=0,pendT=0,ref=0;
+  const fermer=t=>{
+    if(courant!=null&&t-start>=90){
+      const mf=fl.length?med(fl):courant;
+      melodie.push({m:courant,t:start,d:t-start,v:Math.max(.25,Math.min(1,pic*9)),c:Math.round((mf-Math.round(mf))*100)});
+    }
+    courant=null;
+  };
+  const debut=(m,t,rms)=>{
+    courant=dansClavier(m);start=t;pic=rms;fl=[];
+    if($("live").checked)piano(courant,null,1,Math.min(1,rms*9));
+    allumer(courant,300);
+  };
   const timer=setInterval(()=>{
     const t=performance.now()-t0;
     an.getFloatTimeDomainData(buf);
     const r=yin(buf,ctx().sampleRate);
-    if(r.f>0){
-      const m=69+12*Math.log2(r.f/440);hist.push(m);if(hist.length>3)hist.shift();voiced++;lastVoiced=t;
-      const mm=med(hist);
-      if(courant==null){courant=dansClavier(Math.round(mm));start=t;
-        if($("live").checked)piano(courant,null,1);allumer(courant,300);
-      }else if(hist.length>=3&&Math.abs(dansClavier(Math.round(mm))-courant)>=1&&Math.abs(mm-(courant+(Math.round(mm)>courant?0.5:-0.5)))>0.3){
-        fermer(t);courant=dansClavier(Math.round(mm));start=t;
-        if($("live").checked)piano(courant,null,1);allumer(courant,300);
+    ref=Math.max(r.rms,ref*.96);
+    // On ignore le début et la fin des notes (son qui s'éteint), où la hauteur est peu fiable
+    if(r.f>0&&r.rms>=0.45*ref){
+      const m=69+12*Math.log2(r.f/440);hist.push(m);if(hist.length>5)hist.shift();voiced++;lastVoiced=t;
+      const mm=med(hist),mr=Math.round(mm);
+      moy=moy?moy*.7+r.rms*.3:r.rms;
+      if(courant==null){
+        // Une nouvelle note n'est acceptée que si la hauteur reste stable quelques images
+        if(hist.length>=3&&pend===mr)pendN++;else{pend=mr;pendN=1;pendT=t}
+        if(pendN>=3){debut(mr,pendT,r.rms);cand=null;candN=0;pend=null;pendN=0}
       }
-    }else{hist=[];if(courant!=null&&t-lastVoiced>120)fermer(lastVoiced)}
-    $("notes").textContent=melodie.map(x=>nom(x.m)).join(" ")+(courant!=null?" "+nom(courant):"");
+      else{
+        fl.push(mm+(dansClavier(Math.round(mm))-Math.round(mm)));if(r.rms>pic)pic=r.rms;
+        if(dansClavier(mr)!==courant){
+          // Changement de note : il doit durer quelques images (évite les erreurs d'octave isolées)
+          if(cand===mr)candN++;else{cand=mr;candN=1}
+          const saut=Math.abs(dansClavier(mr)-courant);
+          if(candN>=(saut<=2?2:3)){fermer(t);debut(mr,t,r.rms);cand=null;candN=0}
+        }else{
+          cand=null;candN=0;
+          // Même note rejouée : la voix repart plus fort
+          if(r.rms>moy*1.9&&r.rms>0.03&&t-start>180){fermer(t);debut(mr,t,r.rms)}
+        }
+      }
+    }else{hist=[];moy=0;pend=null;pendN=0;const silence=r.rms<Math.max(0.012,0.45*ref);
+      if(courant!=null&&(silence||t-lastVoiced>65))fermer(lastVoiced)}
+    $("notes").textContent=melodie.map(x=>nomO(x.m)).join(" ")+(courant!=null?" "+nomO(courant):"");
     if(t>20000||(voiced>20&&t-lastVoiced>1600))fin();
   },30);
   function fin(){
     clearInterval(timer);fermer(performance.now()-t0);
-    // Couper le micro : sur iPhone, un micro ouvert bascule le Bluetooth en mode appel et coupe le son de l'enceinte
     if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;an=null}
     session("playback");
     $("stop").style.display="none";$("rec").style.display="inline-block";
-    if(melodie.length){$("replay").style.display="inline-block";$("status").textContent="J'ai compris "+melodie.length+" notes. Voici le piano :";rejouer()}
-    else $("status").textContent="Je n'ai entendu aucune note. Fredonnez plus près du micro, dans un endroit calme.";
+    // Les notes très courtes, loin de leurs voisines (plus de 9 demi-tons), sont des erreurs de détection
+    melodie=melodie.filter((n,i,a)=>!(n.d<170&&(i===0||Math.abs(n.m-a[i-1].m)>=9)&&(i===a.length-1||Math.abs(n.m-a[i+1].m)>=9)));
+    if(melodie.length){
+      quantifier();$("replay").style.display="inline-block";
+      $("status").textContent="J'ai reconnu "+melodie.length+" notes. Voici le piano :";detail();rejouer()
+    }else $("status").textContent="Je n'ai entendu aucune note. Fredonnez plus près du micro, dans un endroit calme.";
   }
   $("stop").onclick=fin;
 };
+// Rythme parfait : on cherche l'unité de temps qui colle le mieux aux durées chantées
+function quantifier(){
+  const ds=melodie.map(n=>n.d/1000);let best=.3,err=1e9;
+  for(let u=.12;u<=.7;u+=.01){
+    let e=0;ds.forEach(d=>{const k=Math.max(1,Math.round(d/u));e+=Math.abs(d-k*u)/d});
+    e=e/ds.length+u*0.05;if(e<err){err=e;best=u}
+  }
+  let tq=0;
+  melodie.forEach((n,i)=>{
+    const gap=i?(n.t-(melodie[i-1].t+melodie[i-1].d))/1000:0;
+    tq+=i?Math.max(0,Math.round(gap/best))*best:0;
+    n.tq=tq*1000;n.k=Math.max(1,Math.round(n.d/1000/best));n.dq=n.k*best*1000;tq+=n.k*best;
+  });
+}
+function detail(){
+  const nomsDuree={1:"croche",2:"noire",3:"noire pointée",4:"blanche",6:"blanche pointée",8:"ronde"};
+  $("notes").innerHTML=melodie.map(n=>`<span title="${n.c>0?"+":""}${n.c} centièmes de ton">${nomO(n.m)}</span><small class="mut"> ${nomsDuree[n.k]||"×"+n.k}${Math.abs(n.c)>=15?" ("+(n.c>0?"+":"")+n.c+"¢)":""}</small>`).join(" · ");
+}
 function rejouer(){
   if(!melodie.length)return;arreter();deverrouiller();session("playback");
+  const parfait=$("parfait").checked,t0=parfait?melodie[0].tq:melodie[0].t;
   $("status").textContent="🔊 Lecture au piano… Si vous n'entendez rien : désactivez le mode silencieux de l'iPhone et montez le volume.";
-  const t0=melodie[0].t;
-  melodie.forEach(n=>timers.push(setTimeout(()=>{piano(n.m,null,Math.max(.5,n.d/1000+.5));allumer(n.m,Math.max(200,n.d))},(n.t-t0)+100)));
+  melodie.forEach(n=>{
+    const at=(parfait?n.tq:n.t)-t0+100,d=parfait?n.dq:n.d;
+    timers.push(setTimeout(()=>{piano(n.m,null,Math.max(.6,d/1000+.6),n.v);allumer(n.m,Math.max(200,d))},at));
+  });
 }
 $("replay").onclick=rejouer;
 </script>
