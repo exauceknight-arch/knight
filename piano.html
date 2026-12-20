@@ -74,7 +74,13 @@ const LO=48,HI=84; // Do3 à Do6
 const NOIRE=[1,3,6,8,10];
 
 // --- Sons de piano (synthèse) ---
-let actx=null;
+let actx=null,calme=null;
+// iPhone : le mode silencieux coupe le son des pages web. Une balise audio silencieuse
+// et le type de session « playback » font passer le son comme une vraie lecture audio.
+function session(type){try{if(navigator.audioSession)navigator.audioSession.type=type}catch(e){}}
+function deverrouiller(){
+  try{if(!calme){calme=new Audio("data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");calme.loop=true;calme.setAttribute("playsinline","")}calme.play().catch(()=>{})}catch(e){}
+}
 function ctx(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();return actx}
 function piano(m,when,dur){
   const a=ctx(),t=when==null?a.currentTime:when,f=440*Math.pow(2,(m-69)/12);
@@ -119,7 +125,7 @@ SONGS.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textC
 let timers=[],etape=-1,cible=null;
 function arreter(){timers.forEach(clearTimeout);timers=[];etape=-1;Object.values(KEY).forEach(k=>k.classList.remove("next"))}
 $("listen").onclick=()=>{
-  arreter();const s=SONGS[$("song").value];$("lmsg").textContent="🔊 "+s.n.map(nom).join(" ");
+  deverrouiller();session("playback");arreter();const s=SONGS[$("song").value];$("lmsg").textContent="🔊 "+s.n.map(nom).join(" ");
   s.n.forEach((m,i)=>timers.push(setTimeout(()=>{piano(m,null,1.2);allumer(m,380)},i*480)));
 };
 $("learn").onclick=()=>{arreter();etape=0;montrer()};
@@ -131,6 +137,7 @@ function montrer(){
   const w=$("kbwrap"),k=KEY[cible],x=k.offsetLeft-w.clientWidth/2;if(x>=0||w.scrollLeft>0)w.scrollTo({left:Math.max(0,x),behavior:"smooth"});
 }
 function touche(m){
+  deverrouiller();session("playback");
   piano(m);allumer(m,350);
   if(etape>=0){
     if(m===cible){etape++;setTimeout(montrer,250)}
@@ -162,7 +169,7 @@ async function micro(){
   const a=ctx();if(!an){an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(stream).connect(an)}
 }
 $("rec").onclick=async()=>{
-  arreter();
+  deverrouiller();session("play-and-record");arreter();
   try{$("status").textContent="Autorisez le micro si le navigateur le demande…";await micro()}
   catch(e){const aide={NotAllowedError:"autorisation refusée : autorisez le micro dans les réglages du site puis rechargez.",NotFoundError:"aucun micro détecté.",NotReadableError:"le micro est utilisé par une autre application.",SecurityError:"contexte non sécurisé : ouvrez la page en https."};
     $("status").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);return}
@@ -198,7 +205,8 @@ $("rec").onclick=async()=>{
   $("stop").onclick=fin;
 };
 function rejouer(){
-  if(!melodie.length)return;arreter();
+  if(!melodie.length)return;arreter();deverrouiller();session("playback");
+  $("status").textContent="🔊 Lecture au piano… Si vous n'entendez rien : désactivez le mode silencieux de l'iPhone et montez le volume.";
   const t0=melodie[0].t;
   melodie.forEach(n=>timers.push(setTimeout(()=>{piano(n.m,null,Math.max(.5,n.d/1000+.5));allumer(n.m,Math.max(200,n.d))},(n.t-t0)+100)));
 }
