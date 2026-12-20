@@ -149,7 +149,7 @@ function ecouter(){
     const buf=new Float32Array(an.fftSize),frames=[],t0=performance.now();
     let lastVoiced=0,voiced=0,timer;
     recording=true;
-    const fin=()=>{clearInterval(timer);recording=false;$("level").firstChild.style.width="0";res(frames)};
+    const fin=()=>{clearInterval(timer);recording=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;an=null}try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){};$("level").firstChild.style.width="0";res(frames)};
     $("stop").onclick=fin;
     timer=setInterval(()=>{
       const t=performance.now()-t0;

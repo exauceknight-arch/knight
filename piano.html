@@ -198,6 +198,9 @@ $("rec").onclick=async()=>{
   },30);
   function fin(){
     clearInterval(timer);fermer(performance.now()-t0);
+    // Couper le micro : sur iPhone, un micro ouvert bascule le Bluetooth en mode appel et coupe le son de l'enceinte
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;an=null}
+    session("playback");
     $("stop").style.display="none";$("rec").style.display="inline-block";
     if(melodie.length){$("replay").style.display="inline-block";$("status").textContent="J'ai compris "+melodie.length+" notes. Voici le piano :";rejouer()}
     else $("status").textContent="Je n'ai entendu aucune note. Fredonnez plus près du micro, dans un endroit calme.";
