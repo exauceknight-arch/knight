@@ -1,0 +1,7 @@
+THERMOCYCLEUR ARDUINO
+1. Arduino IDE > Gestionnaire de bibliotheques : installer "PID" (Brett Beauregard) et "LiquidCrystal I2C".
+2. Ouvrir arduino_thermocycleur/arduino_thermocycleur.ino, choisir Arduino Uno, televerser.
+3. Bouton de l'encodeur (D4) : demarrer / arreter. Securite : coupure au-dessus de 105 C.
+4. Sur PC : pip install pyserial matplotlib puis python suivi_pc.py COM3
+5. Regler Kp, Ki, Kd et les temperatures (55 C selon tes amorces) dans le .ino.
+ATTENTION : teste d'abord sans tubes, surveille la temperature, ne laisse jamais le montage sans surveillance.
