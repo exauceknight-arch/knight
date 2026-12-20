@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quelle est cette chanson ? Recherche par mélodie</title>
+<meta name="description" content="Fredonnez ou sifflez quelques notes : le logiciel analyse votre mélodie avec le micro et cherche la chanson la plus proche dans sa base.">
+<style>
+  :root{--bg:#0b1020;--card:#151b30;--line:#26304d;--txt:#e8ecf8;--mut:#9aa5c7;--acc:#6366f1;--ok:#22c55e;--bad:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+  main{max-width:560px;margin:auto;padding:20px 16px 40px;text-align:center}
+  h1{font-size:1.35rem;margin:8px 0 2px}.sub{color:var(--mut);font-size:.9rem;margin:0 0 18px}
+  button,input{font:inherit}
+  button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px 22px;cursor:pointer}
+  button.sec{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+  button.rec{background:var(--bad)}
+  #big{font-size:1.15rem;padding:18px 30px}
+  input{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;width:60%}
+  #status{margin:14px 0;min-height:1.5em}
+  #level{height:8px;background:var(--card);border-radius:4px;overflow:hidden;margin:8px auto;width:70%}
+  #level i{display:block;height:100%;width:0;background:var(--acc);transition:width .05s}
+  #notes{font-size:1.1rem;letter-spacing:.04em;min-height:1.5em;word-break:break-word}
+  .res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;text-align:left;display:flex;justify-content:space-between;gap:10px}
+  .res.top{border-color:var(--ok)}
+  .pct{font-weight:700}
+  .mut{color:var(--mut);font-size:.85rem}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:22px;text-align:left}
+  summary{cursor:pointer;font-weight:600}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  ul{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎵 Quelle est cette chanson ?</h1>
+  <p class="sub">Fredonnez, chantez ou sifflez quelques notes (au moins 5)</p>
+
+  <button id="big">🎤 Écouter ma mélodie</button>
+  <div id="level"><i></i></div>
+  <div id="status">Appuyez, puis fredonnez « la la la… » : un son par note.</div>
+  <div id="notes"></div>
+  <div class="row"><button class="sec" id="play" style="display:none">▶ Réécouter ce que j'ai compris</button></div>
+  <div id="results"></div>
+
+  <details open>
+    <summary>🗣️ Chercher par les paroles</summary>
+    <p class="mut">Chantez ou dites quelques mots de la chanson. Le navigateur les transcrit, puis on cherche la vidéo sur YouTube.</p>
+    <div class="row"><button class="sec" id="lyr">🎤 Chanter les paroles</button></div>
+    <div id="lyrtxt" class="mut"></div>
+    <div class="row"><input id="lyrin" placeholder="ou écrivez les paroles ici"><button class="sec" id="lyrgo">Chercher</button></div>
+    <div id="lyrres"></div>
+  </details>
+
+  <details>
+    <summary>➕ Ajouter une chanson à la base</summary>
+    <p class="mut">Fredonnez la mélodie d'une chanson, donnez-lui un nom, et elle sera retrouvée la prochaine fois. Elle est gardée dans ce navigateur seulement.</p>
+    <div class="row"><input id="name" placeholder="Nom de la chanson"><button class="sec" id="add">Enregistrer</button></div>
+    <p class="mut" id="addmsg"></p>
+  </details>
+
+  <details>
+    <summary>ℹ️ Comment ça marche, et ses limites</summary>
+    <ul class="mut">
+      <li>Le micro capte votre voix, puis le logiciel en tire la suite de notes et compare les écarts entre les notes (ce qui marche même si vous chantez plus haut ou plus bas).</li>
+      <li>La base contient <span id="count"></span> mélodies. Ce n'est pas une grande base comme Shazam : une chanson absente de la liste ne sera pas trouvée.</li>
+      <li>Les résultats sont des pourcentages de ressemblance, pas des certitudes.</li>
+      <li>Fredonnez dans un endroit calme, une note après l'autre, sans musique de fond.</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+const nom=m=>NOMS[((m%12)+12)%12];
+const C=60,D=62,E=64,F=65,G=67,A=69,B=71;
+// Base de mélodies (notes MIDI). Mélodies traditionnelles et très connues.
+const BASE=[
+ {nom:"Ah ! vous dirai-je, maman / Twinkle Twinkle",n:[C,C,G,G,A,A,G,F,F,E,E,D,D,C,G,G,F,F,E,E,D,G,G,F,F,E,E,D]},
+ {nom:"Frère Jacques",n:[C,D,E,C,C,D,E,C,E,F,G,E,F,G,G,A,G,F,E,C,G,A,G,F,E,C,C,55,C,C,55,C]},
+ {nom:"Au clair de la lune",n:[C,C,C,D,E,D,C,E,D,D,C]},
+ {nom:"Ode à la joie (Beethoven)",n:[E,E,F,G,G,F,E,D,C,C,D,E,E,D,D]},
+ {nom:"Joyeux anniversaire",n:[G,G,A,G,72,B,G,G,A,G,74,72,G,G,79,76,72,B,A,77,77,76,72,74,72]},
+ {nom:"Jingle Bells",n:[E,E,E,E,E,E,E,G,C,D,E,F,F,F,F,F,E,E,E,E,D,D,E,D,G]},
+ {nom:"Pour Élise (Beethoven)",n:[76,75,76,75,76,71,74,72,69]},
+ {nom:"5e symphonie (Beethoven)",n:[G,G,G,63,F,F,F,D]}
+];
+let perso=[];try{perso=JSON.parse(localStorage.getItem("melodies")||"[]")}catch(e){}
+const toutes=()=>BASE.concat(perso.map(p=>({nom:p.nom+" (à moi)",n:p.n})));
+const iv=a=>a.slice(1).map((x,i)=>x-a[i]);
+$("count").textContent=BASE.length;
+
+// Alignement approximatif : la requête peut correspondre à n'importe quel passage de la chanson
+function score(q,s){
+  const n=q.length,m=s.length,GAP=0.8,cost=(a,b)=>Math.min(1,Math.abs(a-b)/3);
+  let prev=new Array(m+1).fill(0),best=Infinity;
+  for(let i=1;i<=n;i++){
+    const cur=new Array(m+1);cur[0]=i*GAP;
+    for(let j=1;j<=m;j++)cur[j]=Math.min(prev[j-1]+cost(q[i-1],s[j-1]),prev[j]+GAP,cur[j-1]+GAP);
+    prev=cur;
+  }
+  for(let j=1;j<=m;j++)best=Math.min(best,prev[j]);
+  return Math.max(0,1-best/n);
+}
+
+// Détection de hauteur (YIN), voix : 80 à 1000 Hz
+function yin(buf,sr){
+  const W=Math.floor(buf.length/2),tauMax=Math.min(W-1,Math.floor(sr/80)),tauMin=Math.max(2,Math.floor(sr/1000));
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+  if(rms<0.01)return {f:-1,rms};
+  const d=new Float32Array(tauMax+1);
+  for(let t=1;t<=tauMax;t++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x}d[t]=s}
+  const c=new Float32Array(tauMax+1);c[0]=1;let run=0;
+  for(let t=1;t<=tauMax;t++){run+=d[t];c[t]=d[t]*t/(run||1)}
+  let tau=-1;
+  for(let t=tauMin;t<tauMax;t++){if(c[t]<0.15){while(t+1<tauMax&&c[t+1]<c[t])t++;tau=t;break}}
+  if(tau<0)return {f:-1,rms};
+  const a=c[tau-1],b=c[tau],e=c[tau+1],den=a-2*b+e,sh=den?0.5*(a-e)/den:0;
+  return {f:sr/(tau+sh),rms};
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+
+// Suite d'images (temps, note MIDI ou null) vers liste de notes
+function versNotes(frames){
+  const notes=[];let g=null;
+  const close=()=>{if(g&&g.v.length>=3)notes.push(Math.round(med(g.v)));g=null};
+  let lastT=0;
+  frames.forEach(fr=>{
+    if(fr.m==null){if(g&&fr.t-lastT>100)close();return}
+    if(g&&Math.abs(fr.m-med(g.v))<0.8&&fr.t-lastT<120){g.v.push(fr.m)}
+    else{close();g={v:[fr.m]}}
+    lastT=fr.t;
+  });
+  close();return notes;
+}
+
+const yt=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+let stream=null,actx=null,an=null,recording=false,dernieres=[];
+async function micro(){
+  if(window.self!==window.top)throw Object.assign(new Error("la page est dans un cadre qui bloque le micro. Ouvrez-la directement dans le navigateur."),{name:"Cadre"});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("micro non disponible ici (utilisez Chrome, Edge ou Firefox en https)."),{name:"Indisponible"});
+  if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
+  if(!an){an=actx.createAnalyser();an.fftSize=4096;actx.createMediaStreamSource(stream).connect(an)}
+}
+function ecouter(){
+  return new Promise(res=>{
+    const buf=new Float32Array(an.fftSize),frames=[],t0=performance.now();
+    let lastVoiced=0,voiced=0,timer;
+    recording=true;
+    const fin=()=>{clearInterval(timer);recording=false;$("level").firstChild.style.width="0";res(frames)};
+    $("stop").onclick=fin;
+    timer=setInterval(()=>{
+      const t=performance.now()-t0;
+      an.getFloatTimeDomainData(buf);
+      const r=yin(buf,actx.sampleRate);
+      $("level").firstChild.style.width=Math.min(100,r.rms*600)+"%";
+      if(r.f>0){const m=69+12*Math.log2(r.f/440);frames.push({t,m});voiced++;lastVoiced=t}
+      else frames.push({t,m:null});
+      if(t>15000||(voiced>25&&t-lastVoiced>1500))fin();
+    },30);
+  });
+}
+
+function afficher(notes){
+  $("notes").textContent=notes.length?notes.map(nom).join(" "):"";
+  $("play").style.display=notes.length?"inline-block":"none";
+}
+function resultats(notes){
+  const box=$("results");box.innerHTML="";
+  if(notes.length<5){box.innerHTML='<p class="mut">J\'ai entendu seulement '+notes.length+' note(s). Fredonnez au moins 5 notes, bien séparées, dans un endroit calme.</p>';return}
+  const q=iv(notes);
+  const liste=toutes().map(s=>({nom:s.nom,sc:score(q,iv(s.n))})).sort((a,b)=>b.sc-a.sc).slice(0,4);
+  const top=liste[0];
+  box.innerHTML=(top.sc>=0.7?'<p><strong>Je pense que c\'est :</strong></p>':'<p class="mut">Aucune correspondance sûre. Voici les plus proches :</p>')+
+    liste.map((r,i)=>`<div class="res ${i===0&&r.sc>=0.7?"top":""}"><span>${r.nom}<br><a href="${yt(r.nom.replace(/\s*\(à moi\)/,"")+" chanson")}" target="_blank" rel="noopener" style="color:#818cf8">▶ Écouter sur YouTube</a></span><span class="pct">${Math.round(r.sc*100)} %</span></div>`).join("");
+}
+function jouer(notes){
+  let t=actx.currentTime+.05;
+  notes.forEach(m=>{
+    const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.value=440*Math.pow(2,(m-69)/12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.4);
+    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.42);t+=.45;
+  });
+}
+
+// Recherche par les paroles
+function chercherParoles(t){
+  t=t.trim();if(!t)return;
+  $("lyrres").innerHTML=`<div class="res top"><span>« ${t.replace(/[<>&]/g,"")} »</span><a class="btn" style="color:#fff;background:#dc2626;border-radius:10px;padding:10px 14px;text-decoration:none" href="${yt(t+" chanson")}" target="_blank" rel="noopener">▶ Chercher sur YouTube</a></div>`;
+}
+$("lyrgo").onclick=()=>chercherParoles($("lyrin").value);
+$("lyr").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("lyrtxt").textContent="La transcription n'est pas disponible sur ce navigateur. Utilisez Chrome, ou écrivez les paroles dans la case.";return}
+  if(window.self!==window.top){$("lyrtxt").textContent="Ouvrez la page directement dans le navigateur : le micro est bloqué dans un cadre.";return}
+  const r=new SR();r.lang="fr-FR";r.interimResults=true;r.maxAlternatives=1;
+  $("lyrtxt").textContent="🎤 Je vous écoute… chantez quelques mots.";
+  r.onresult=e=>{const t=[...e.results].map(x=>x[0].transcript).join(" ");$("lyrtxt").textContent="J'ai entendu : "+t;$("lyrin").value=t;if(e.results[e.results.length-1].isFinal)chercherParoles(t)};
+  r.onerror=e=>{$("lyrtxt").textContent="Erreur de reconnaissance ("+e.error+"). "+(e.error==="not-allowed"?"Autorisez le micro puis réessayez.":"Réessayez ou écrivez les paroles.")};
+  r.onend=()=>{};
+  try{r.start()}catch(e){$("lyrtxt").textContent="Impossible de démarrer : "+e.message}
+};
+
+// Boutons
+const big=$("big");
+const stop=document.createElement("button");stop.id="stop";stop.className="rec";stop.textContent="⏹ Terminer";stop.style.display="none";big.after(stop);
+async function lancer(){
+  try{
+    $("status").textContent="Autorisez le micro si le navigateur le demande…";
+    await micro();
+  }catch(e){
+    const aide={NotAllowedError:"autorisation refusée : autorisez le micro dans les réglages du site, puis rechargez la page.",NotFoundError:"aucun micro détecté.",NotReadableError:"le micro est utilisé par une autre application.",SecurityError:"contexte non sécurisé : ouvrez la page en https."};
+    $("status").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);return null;
+  }
+  big.style.display="none";stop.style.display="inline-block";
+  $("status").textContent="🎤 Je vous écoute… fredonnez votre mélodie";afficher([]);$("results").innerHTML="";
+  const frames=await ecouter();
+  stop.style.display="none";big.style.display="inline-block";
+  return versNotes(frames);
+}
+big.onclick=async()=>{
+  const notes=await lancer();if(!notes)return;
+  dernieres=notes;afficher(notes);$("status").textContent="Terminé. Voici ce que j'ai compris :";resultats(notes);
+};
+$("play").onclick=()=>{if(dernieres.length)jouer(dernieres)};
+$("add").onclick=async()=>{
+  const n=$("name").value.trim();
+  if(!n){$("addmsg").textContent="Écrivez d'abord le nom de la chanson.";return}
+  const notes=await lancer();if(!notes)return;
+  if(notes.length<5){$("addmsg").textContent="Pas assez de notes entendues. Réessayez.";$("status").textContent="";return}
+  perso.push({nom:n,n:notes});
+  try{localStorage.setItem("melodies",JSON.stringify(perso))}catch(e){}
+  dernieres=notes;afficher(notes);$("status").textContent="";
+  $("addmsg").textContent="« "+n+" » ajoutée ("+notes.length+" notes). Vous pouvez maintenant la rechercher.";
+};
+</script>
+</body>
+</html>
