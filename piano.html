@@ -33,6 +33,11 @@
   .w.next{background:#bbf7d0;box-shadow:inset 0 -8px 0 var(--ok)}
   .b.next{background:#16a34a}
   .w.bad{background:#fecaca}
+  #c-titre{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+  .cat h3{font-size:.95rem;margin:14px 0 6px;color:#a5b4fc}
+  .cant{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+  .cant small{color:var(--mut)}
+  .cant button{padding:8px 12px}
   .legend{display:flex;justify-content:space-between;color:var(--mut);font-size:.7rem}
 </style>
 </head>
@@ -83,7 +88,29 @@
   </div>
 
   <div class="card">
-    <h2>3. Apprendre une mélodie</h2>
+    <h2>3. Mes cantiques : de l'adoration à la louange</h2>
+    <p class="mut">Ajoutez vos cantiques en chantant la mélodie (section 1), ou en tapant ses notes. Ils sont classés du plus lent (adoration) au plus joyeux (louange) et le piano les rejoue quand vous voulez.</p>
+    <div class="row">
+      <input id="c-titre" placeholder="Titre du cantique" style="flex:1;min-width:180px">
+      <select id="c-art"></select>
+    </div>
+    <div class="row"><select id="c-cat"></select></div>
+    <div class="row"><button id="c-save">💾 Enregistrer la mélodie que je viens de chanter</button></div>
+    <div class="mut" id="c-sug"></div>
+    <p class="mut" style="margin-bottom:4px">Ou tapez les notes, séparées par des espaces. Exemple : <code>Do Ré Mi Fa Sol:2 La Sol:2</code> (« :2 » double la durée, « # » dièse, « b » bémol, chiffre = octave).</p>
+    <textarea id="c-notes" rows="2" placeholder="Do Ré Mi Fa Sol:2" style="width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"></textarea>
+    <div class="row"><button class="sec" id="c-add">➕ Ajouter ces notes</button></div>
+    <div id="c-msg" class="mut"></div>
+    <div id="c-list"></div>
+    <details style="margin-top:10px"><summary class="mut">Sauvegarde et partage de ma liste</summary>
+      <p class="mut">Les cantiques sont gardés dans ce navigateur seulement. Exportez votre liste pour la garder ou l'envoyer, et collez-la ici pour la retrouver.</p>
+      <textarea id="cbak" rows="3" style="width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"></textarea>
+      <div class="row"><button class="sec" id="c-exp">Exporter</button><button class="sec" id="c-imp">Importer</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>4. Apprendre une mélodie</h2>
     <div class="row">
       <select id="song"></select>
       <button id="listen" class="sec">🔊 Écouter</button>
@@ -267,6 +294,89 @@ $("ambgo").onclick=()=>{
   tick();ambTimer=setInterval(tick,400);
 };
 
+// --- Mes cantiques ---
+const CATS=[["adoration","🙏 Adoration (très lent)"],["recueil","🕊️ Recueillement (lent)"],["louange-douce","🎶 Louange douce"],["louange","🎉 Louange joyeuse (rapide)"]];
+const ARTISTES=["Jules Kayembe","BK Tabernacle","Lifoko Sylvain","Akuala","Patrice Mubiayi","Autre cantique du message"];
+CATS.forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v;$("c-cat").appendChild(o)});
+ARTISTES.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;$("c-art").appendChild(o)});
+let cantiques=[];try{cantiques=JSON.parse(localStorage.getItem("cantiques")||"[]")}catch(e){}
+const sauve=()=>{try{localStorage.setItem("cantiques",JSON.stringify(cantiques))}catch(e){}};
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Plus la note médiane est longue, plus le cantique est lent
+function suggere(arr){
+  if(!arr.length)return "recueil";
+  const ds=arr.map(n=>n.d).sort((a,b)=>a-b),m=ds[Math.floor(ds.length/2)];
+  return m>=750?"adoration":m>=520?"recueil":m>=340?"louange-douce":"louange";
+}
+function suggereCat(){
+  if(!melodie.length)return;
+  const q=melodie.map(n=>({d:n.dq||n.d}));const c=suggere(q);$("c-cat").value=c;
+  $("c-sug").textContent="Classement proposé d'après la vitesse de votre chant : "+CATS.find(x=>x[0]===c)[1]+". Changez-le si besoin.";
+}
+function depuisChant(){
+  const t0=melodie[0].tq;return melodie.map(n=>({m:dansClavier(n.m),t:Math.round(n.tq-t0),d:Math.round(n.dq),v:n.v}));
+}
+function ajouter(notes){
+  const titre=$("c-titre").value.trim();
+  if(!titre){$("c-msg").textContent="Écrivez d'abord le titre du cantique.";return}
+  if(notes.length<3){$("c-msg").textContent="Il faut au moins 3 notes.";return}
+  cantiques.push({id:Date.now(),titre,artiste:$("c-art").value,cat:$("c-cat").value,n:notes});sauve();
+  $("c-msg").textContent="« "+titre+" » ajouté ("+notes.length+" notes).";$("c-titre").value="";afficherCantiques();
+}
+$("c-save").onclick=()=>{
+  if(!melodie.length||melodie[0].tq==null){$("c-msg").textContent="Chantez d'abord la mélodie avec le bouton de la section 1, puis revenez ici.";return}
+  ajouter(depuisChant());
+};
+const BASES={do:0,"ré":2,re:2,mi:4,fa:5,sol:7,la:9,si:11};
+function lire(txt){
+  const out=[];let t=0;
+  for(const tok of txt.trim().split(/[\s,;]+/).filter(Boolean)){
+    const m=tok.match(/^(do|ré|re|mi|fa|sol|la|si)(#|b|♭)?(\d)?(?::(\d))?$/i);
+    if(!m)return {err:"Je n'ai pas compris « "+tok+" »."};
+    let n=BASES[m[1].toLowerCase()]+(m[2]==="#"?1:m[2]?-1:0);
+    const oct=m[3]!=null?+m[3]:4,mid=dansClavier(12*(oct+1)+n),k=m[4]?+m[4]:1,d=k*600;
+    out.push({m:mid,t,d:d-40,v:.7});t+=d;
+  }
+  return {notes:out};
+}
+$("c-add").onclick=()=>{
+  const r=lire($("c-notes").value);if(r.err){$("c-msg").textContent=r.err;return}
+  const est=$("c-cat");
+  ajouter(r.notes);
+};
+function jouerCantique(c){
+  arreter();deverrouiller();session("playback");
+  const T=ctx().currentTime+.15,dr=$("batt").checked;let fin=0;
+  c.n.forEach(n=>{piano(n.m,T+n.t/1000,Math.max(.6,n.d/1000+.6),n.v);timers.push(setTimeout(()=>allumer(n.m,Math.max(200,n.d)),n.t+150));fin=Math.max(fin,n.t+n.d)});
+  if(dr){const pas=60/(+$("bpm").value)/4;batterie($("style").value,T,pas,Math.ceil((fin/1000+.4)/(16*pas)))}
+  $("c-msg").textContent="🔊 « "+c.titre+" » : "+c.n.map(n=>nomO(n.m)).join(" ");
+}
+function afficherCantiques(){
+  const box=$("c-list");box.innerHTML="";
+  if(!cantiques.length){box.innerHTML='<p class="mut">Aucun cantique pour le moment.</p>';return}
+  CATS.forEach(([k,lib])=>{
+    const l=cantiques.filter(c=>c.cat===k);if(!l.length)return;
+    const d=document.createElement("div");d.className="cat";d.innerHTML="<h3>"+lib+"</h3>";
+    l.forEach(c=>{
+      const r=document.createElement("div");r.className="cant";
+      r.innerHTML="<span>"+esc(c.titre)+"<br><small>"+esc(c.artiste)+" · "+c.n.length+" notes</small></span>";
+      const b=document.createElement("span");
+      const pl=document.createElement("button");pl.textContent="▶";pl.onclick=()=>jouerCantique(c);
+      const rm=document.createElement("button");rm.className="sec";rm.textContent="✕";rm.onclick=()=>{if(confirm("Supprimer « "+c.titre+" » ?")){cantiques=cantiques.filter(x=>x.id!==c.id);sauve();afficherCantiques()}};
+      b.append(pl," ",rm);r.appendChild(b);d.appendChild(r);
+    });
+    box.appendChild(d);
+  });
+}
+$("c-exp").onclick=()=>{$("cbak").value=JSON.stringify(cantiques)};
+$("c-imp").onclick=()=>{
+  try{const l=JSON.parse($("cbak").value);if(!Array.isArray(l))throw 0;
+    l.forEach(c=>{if(c&&c.titre&&Array.isArray(c.n)&&!cantiques.some(x=>x.id===c.id))cantiques.push(c)});
+    sauve();afficherCantiques();$("c-msg").textContent="Liste importée."}
+  catch(e){$("c-msg").textContent="Ce texte n'est pas une liste de cantiques valide."}
+};
+afficherCantiques();
+
 // --- Clavier ---
 const kb=$("kb"),KEY={};
 (function build(){
@@ -408,7 +518,7 @@ $("rec").onclick=async()=>{
     // Les notes très courtes, loin de leurs voisines (plus de 9 demi-tons), sont des erreurs de détection
     melodie=melodie.filter((n,i,a)=>!(n.d<170&&(i===0||Math.abs(n.m-a[i-1].m)>=9)&&(i===a.length-1||Math.abs(n.m-a[i+1].m)>=9)));
     if(melodie.length){
-      quantifier();$("replay").style.display="inline-block";
+      quantifier();suggereCat();$("replay").style.display="inline-block";
       $("status").textContent="J'ai reconnu "+melodie.length+" notes. Voici le piano :";detail();rejouer()
     }else $("status").textContent="Je n'ai entendu aucune note. Fredonnez plus près du micro, dans un endroit calme.";
   }
