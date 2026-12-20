@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accordeur de guitare</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#14161a;color:#eee;text-align:center;margin:0;padding:24px}
+  h1{font-size:1.3rem}
+  button{font-size:1.1rem;padding:12px 24px;border:0;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer}
+  #note{font-size:5rem;font-weight:700;margin:20px 0 0}
+  #freq{color:#999;height:1.5em}
+  #meter{position:relative;width:min(90%,420px);height:36px;margin:20px auto;background:#262a31;border-radius:18px}
+  #meter::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#555}
+  #needle{position:absolute;top:4px;width:6px;height:28px;border-radius:3px;background:#888;left:50%;transition:left .1s}
+  #msg{font-size:1.2rem;height:1.5em}
+  .strings{display:flex;justify-content:center;gap:8px;margin-top:24px;flex-wrap:wrap}
+  .strings span{padding:8px 12px;border-radius:8px;background:#262a31}
+  .strings span.on{background:#22c55e;color:#000}
+</style>
+</head>
+<body>
+<h1>Accordeur de guitare</h1>
+<button id="start">Activer le micro</button>
+<div id="note">–</div>
+<div id="freq"></div>
+<div id="meter"><div id="needle"></div></div>
+<div id="msg">Jouez une corde à vide</div>
+<div class="strings" id="strings"></div>
+<script>
+const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+// cordes de la plus grave (6) à la plus fine (1)
+const CORDES=[["Mi",82.41,6],["La",110,5],["Ré",146.83,4],["Sol",196,3],["Si",246.94,2],["Mi",329.63,1]];
+const $=id=>document.getElementById(id);
+$("strings").innerHTML=CORDES.map((c,i)=>`<span id="s${i}">${c[2]} : ${c[0]} (${c[1]} Hz)</span>`).join("");
+
+function autocorr(buf,sr){
+  let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);
+  if(rms<0.01)return -1;
+  const n=buf.length,minLag=Math.floor(sr/400),maxLag=Math.floor(sr/70);
+  const c=new Float32Array(maxLag+1);
+  for(let l=minLag-1;l<=maxLag;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s;}
+  // premier pic significatif (évite les octaves)
+  let best=-1,bv=0;
+  for(let l=minLag;l<maxLag;l++)if(c[l]>bv)bv=c[l];
+  for(let l=minLag;l<maxLag;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>0.8*bv){best=l;break;}
+  if(best<0)return -1;
+  const a=c[best-1],b=c[best],d=c[best+1],den=a-2*b+d;
+  const shift=den?0.5*(a-d)/den:0;
+  return sr/(best+shift);
+}
+
+$("start").onclick=async()=>{
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
+    an.fftSize=4096;src.connect(an);$("start").style.display="none";
+    const buf=new Float32Array(an.fftSize);
+    (function loop(){
+      an.getFloatTimeDomainData(buf);
+      const f=autocorr(buf,ctx.sampleRate);
+      if(f>0){
+        const midi=69+12*Math.log2(f/440),r=Math.round(midi);
+        $("note").textContent=NOMS[((r%12)+12)%12];
+        $("freq").textContent=f.toFixed(1)+" Hz";
+        // corde la plus proche
+        let k=0;CORDES.forEach((c,i)=>{if(Math.abs(Math.log2(f/c[1]))<Math.abs(Math.log2(f/CORDES[k][1])))k=i;});
+        const cents=1200*Math.log2(f/CORDES[k][1]);
+        const cl=Math.max(-50,Math.min(50,cents));
+        $("needle").style.left=`calc(${50+cl}% - 3px)`;
+        const ok=Math.abs(cents)<5;
+        $("needle").style.background=ok?"#22c55e":"#ef4444";
+        $("msg").textContent=ok?"Juste !":(cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde");
+        CORDES.forEach((_,i)=>$("s"+i).classList.toggle("on",i===k));
+      }
+      requestAnimationFrame(loop);
+    })();
+  }catch(e){$("msg").textContent="Micro refusé ou indisponible : "+e.message;}
+};
+</script>
+</body>
+</html>
