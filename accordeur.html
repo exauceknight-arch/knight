@@ -22,6 +22,7 @@
 <body>
 <h1>Accordeur de guitare</h1>
 <button id="start">Activer le micro</button>
+<button id="guide" style="display:none;background:#8b5cf6">Mode guidé : accorder corde par corde</button>
 <div id="note">–</div>
 <div id="freq"></div>
 <div id="meter"><div id="needle"></div></div>
@@ -31,6 +32,7 @@
 const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
 // cordes de la plus grave (6) à la plus fine (1)
 const CORDES=[["Mi",82.41,6],["La",110,5],["Ré",146.83,4],["Sol",196,3],["Si",246.94,2],["Mi",329.63,1]];
+let guided=-1,okSince=0;
 const $=id=>document.getElementById(id);
 $("strings").innerHTML=CORDES.map((c,i)=>`<span id="s${i}">${c[2]} : ${c[0]} (${c[1]} Hz)</span>`).join("");
 
@@ -50,11 +52,13 @@ function autocorr(buf,sr){
   return sr/(best+shift);
 }
 
+function consigne(){const c=CORDES[guided];return `Corde ${c[2]} : jouez le ${c[0]} à vide (${c[1]} Hz)`;}
+$("guide").onclick=()=>{guided=0;okSince=0;$("guide").textContent=consigne();};
 $("start").onclick=async()=>{
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
-    an.fftSize=4096;src.connect(an);$("start").style.display="none";
+    an.fftSize=4096;src.connect(an);$("start").style.display="none";$("guide").style.display="inline-block";
     const buf=new Float32Array(an.fftSize);
     (function loop(){
       an.getFloatTimeDomainData(buf);
@@ -64,13 +68,20 @@ $("start").onclick=async()=>{
         $("note").textContent=NOMS[((r%12)+12)%12];
         $("freq").textContent=f.toFixed(1)+" Hz";
         // corde la plus proche
-        let k=0;CORDES.forEach((c,i)=>{if(Math.abs(Math.log2(f/c[1]))<Math.abs(Math.log2(f/CORDES[k][1])))k=i;});
+        let k=0;if(guided>=0)k=guided;else CORDES.forEach((c,i)=>{if(Math.abs(Math.log2(f/c[1]))<Math.abs(Math.log2(f/CORDES[k][1])))k=i;});
         const cents=1200*Math.log2(f/CORDES[k][1]);
         const cl=Math.max(-50,Math.min(50,cents));
         $("needle").style.left=`calc(${50+cl}% - 3px)`;
         const ok=Math.abs(cents)<5;
+        if(guided>=0){
+          if(ok){okSince=okSince||performance.now();
+            if(performance.now()-okSince>1200){okSince=0;guided++;
+              if(guided>=CORDES.length){guided=-1;$("msg").textContent="Bravo, toutes les cordes sont accordées !";$("guide").textContent="Recommencer le mode guidé";requestAnimationFrame(loop);return;}
+              $("guide").textContent=consigne();requestAnimationFrame(loop);return;}
+          }else okSince=0;
+        }
         $("needle").style.background=ok?"#22c55e":"#ef4444";
-        $("msg").textContent=ok?"Juste !":(cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde");
+        $("msg").textContent=ok?(guided>=0?"Juste ! Tenez la note…":"Juste !"):(cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde");
         CORDES.forEach((_,i)=>$("s"+i).classList.toggle("on",i===k));
       }
       requestAnimationFrame(loop);
