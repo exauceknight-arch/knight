@@ -3,95 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Accordeur de guitare</title>
+<title>Accordeur Knight : accordeur de guitare gratuit</title>
+<meta name="description" content="Accordeur de guitare gratuit dans le navigateur : écoute votre instrument avec le micro, affiche la note et l'écart en centièmes de ton, et joue les notes de référence.">
 <style>
-  body{font-family:system-ui,sans-serif;background:#14161a;color:#eee;text-align:center;margin:0;padding:24px}
-  h1{font-size:1.3rem}
-  button{font-size:1.1rem;padding:12px 24px;border:0;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer}
-  #note{font-size:5rem;font-weight:700;margin:20px 0 0}
-  #freq{color:#999;height:1.5em}
-  #meter{position:relative;width:min(90%,420px);height:36px;margin:20px auto;background:#262a31;border-radius:18px}
-  #meter::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#555}
-  #needle{position:absolute;top:4px;width:6px;height:28px;border-radius:3px;background:#888;left:50%;transition:left .1s}
-  #msg{font-size:1.2rem;height:1.5em}
-  .strings{display:flex;justify-content:center;gap:8px;margin-top:24px;flex-wrap:wrap}
-  .strings span{padding:8px 12px;border-radius:8px;background:#262a31}
-  .strings span.on{background:#22c55e;color:#000}
+  :root{--bg:#0b1020;--card:#151b30;--line:#26304d;--txt:#e8ecf8;--mut:#9aa5c7;--acc:#6366f1;--ok:#22c55e;--bad:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);text-align:center}
+  main{max-width:520px;margin:auto;padding:20px 16px 40px}
+  h1{font-size:1.3rem;margin:8px 0 2px} .sub{color:var(--mut);margin:0 0 16px;font-size:.9rem}
+  button,select,input{font:inherit}
+  button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
+  button.sec{background:var(--card);border:1px solid var(--line);color:var(--txt)}
+  button.sel{background:var(--acc);border-color:var(--acc)}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  select,input{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px}
+  #note{font-size:5.5rem;font-weight:700;line-height:1.1;margin:14px 0 0;transition:color .15s}
+  #note.ok{color:var(--ok)}
+  #hz{color:var(--mut);height:1.4em}
+  #meter{position:relative;height:44px;margin:14px auto;background:var(--card);border-radius:22px;border:1px solid var(--line)}
+  #meter .z{position:absolute;left:45%;width:10%;top:0;bottom:0;background:rgba(34,197,94,.18)}
+  #meter .c{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#556}
+  #needle{position:absolute;top:5px;width:8px;height:32px;margin-left:-4px;border-radius:4px;background:#889;left:50%;transition:left .08s,background .15s}
+  #scale{display:flex;justify-content:space-between;color:var(--mut);font-size:.75rem;padding:0 6px}
+  #msg{font-size:1.15rem;min-height:1.6em;margin:8px 0}
+  #cents{color:var(--mut);height:1.3em}
+  .strings{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .strings button{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:10px 12px;min-width:68px}
+  .strings button.on{background:var(--ok);color:#000;border-color:var(--ok)}
+  .strings small{display:block;color:var(--mut);font-size:.7rem}
+  .strings button.on small{color:#000}
+  .hint{color:var(--mut);font-size:.85rem}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:22px;text-align:left}
+  summary{cursor:pointer;font-weight:600}
+  .pay{display:grid;gap:10px;margin:12px 0}
+  .op{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .num{font-size:1.15rem;font-weight:700}
+  a.btn{display:inline-block;background:#16a34a;color:#fff;border-radius:10px;padding:12px 18px;text-decoration:none}
+  .lock{opacity:.55}
+  #ulmsg{min-height:1.3em;font-size:.9rem}
+  footer{color:var(--mut);font-size:.8rem;margin-top:26px}
 </style>
 </head>
 <body>
-<h1>Accordeur de guitare</h1>
-<button id="start">Activer le micro</button>
-<button id="guide" style="display:none;background:#8b5cf6">Mode guidé : accorder corde par corde</button>
-<div id="note">–</div>
-<div id="freq"></div>
-<div id="meter"><div id="needle"></div></div>
-<div id="msg">Jouez une corde à vide</div>
-<div class="strings" id="strings"></div>
-<script>
-const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
-// cordes de la plus grave (6) à la plus fine (1)
-const CORDES=[["Mi",82.41,6],["La",110,5],["Ré",146.83,4],["Sol",196,3],["Si",246.94,2],["Mi",329.63,1]];
-let guided=-1,okSince=0;
-const $=id=>document.getElementById(id);
-$("strings").innerHTML=CORDES.map((c,i)=>`<span id="s${i}">${c[2]} : ${c[0]} (${c[1]} Hz)</span>`).join("");
+<main>
+  <h1>🎸 Accordeur Knight</h1>
+  <p class="sub">Accordeur gratuit : il écoute votre instrument avec le micro</p>
 
-function autocorr(buf,sr){
-  let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);
-  if(rms<0.01)return -1;
-  const n=buf.length,minLag=Math.floor(sr/400),maxLag=Math.floor(sr/70);
-  const c=new Float32Array(maxLag+1);
-  for(let l=minLag-1;l<=maxLag;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s;}
-  // premier pic significatif (évite les octaves)
-  let best=-1,bv=0;
-  for(let l=minLag;l<maxLag;l++)if(c[l]>bv)bv=c[l];
-  for(let l=minLag;l<maxLag;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>0.8*bv){best=l;break;}
-  if(best<0)return -1;
-  const a=c[best-1],b=c[best],d=c[best+1],den=a-2*b+d;
-  const shift=den?0.5*(a-d)/den:0;
-  return sr/(best+shift);
+  <div class="row"><button id="start">Activer le micro</button></div>
+
+  <div id="note">–</div>
+  <div id="hz"></div>
+  <div id="meter"><div class="z"></div><div class="c"></div><div id="needle"></div></div>
+  <div id="scale"><span>−50</span><span>0</span><span>+50</span></div>
+  <div id="cents"></div>
+  <div id="msg">Activez le micro, puis jouez une corde à vide</div>
+
+  <div class="row" id="modes">
+    <button class="sec sel" data-mode="auto">Auto</button>
+    <button class="sec" data-mode="manual">Manuel</button>
+    <button class="sec" data-mode="chroma">Chromatique</button>
+  </div>
+  <div class="row">
+    <select id="tuning" aria-label="Accordage"></select>
+  </div>
+  <div class="strings" id="strings"></div>
+  <p class="hint">Touchez une corde pour entendre sa note. En mode Manuel, c'est aussi la corde visée.</p>
+
+  <div class="row">
+    <button class="sec lock" id="guide">🔒 Mode guidé</button>
+    <button class="sec lock" id="calbtn">🔒 Diapason : <span id="a4v">440</span> Hz</button>
+  </div>
+
+  <details id="premium">
+    <summary>⭐ Premium : 1 $ par mois</summary>
+    <p>Débloque les accordages alternatifs (Drop D, Mi bémol, DADGAD, Open G), la basse et l'ukulélé, le mode guidé corde par corde et le réglage du diapason. L'accordeur de base reste gratuit.</p>
+    <p><strong>Comment s'abonner :</strong> envoyez <strong>1 $</strong> (ou l'équivalent en francs congolais) par mobile money :</p>
+    <div class="pay">
+      <div class="op"><strong>Airtel Money</strong><br><span class="num">+243 99 811 37 56</span><br><span class="hint">Nom du compte : Tshiyoyo Ilunga Exaucé</span></div>
+    </div>
+    <p><a class="btn" id="wa" href="#" target="_blank" rel="noopener">Envoyer la preuve sur WhatsApp</a></p>
+    <p class="hint">Je vérifie le paiement, puis je vous envoie un code. Le paiement est manuel : il n'y a pas de déblocage automatique.</p>
+    <div class="row">
+      <input id="code" placeholder="Votre code Premium" autocomplete="off" autocapitalize="characters">
+      <button id="unlock">Débloquer</button>
+    </div>
+    <div id="ulmsg"></div>
+  </details>
+
+  <footer>Astuce : jouez une seule corde à la fois, dans un endroit calme. Montez toujours vers la note en serrant la corde.</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const NOMS=["Do","Do#","Ré","Ré#","Mi","Fa","Fa#","Sol","Sol#","La","La#","Si"];
+const nomMidi=m=>NOMS[((m%12)+12)%12]+Math.floor(m/12-1);
+const nomCourt=m=>NOMS[((m%12)+12)%12];
+// Accordages en notes MIDI, de la corde la plus grave à la plus aiguë
+const TUNINGS={
+  std:{label:"Guitare : standard (Mi La Ré Sol Si Mi)",notes:[40,45,50,55,59,64],free:true},
+  dropd:{label:"Guitare : Drop D",notes:[38,45,50,55,59,64]},
+  eb:{label:"Guitare : Mi bémol",notes:[39,44,49,54,58,63]},
+  dadgad:{label:"Guitare : DADGAD",notes:[38,45,50,55,57,62]},
+  openg:{label:"Guitare : Open G",notes:[38,43,50,55,59,62]},
+  bass:{label:"Basse 4 cordes",notes:[28,33,38,43]},
+  uke:{label:"Ukulélé",notes:[67,60,64,69]}
+};
+// Le code Premium n'est jamais écrit dans la page : seulement son empreinte (SHA-256).
+const CODE_HASH="26f776922ab3165a032f3db676c4a3f752a071b8027650dc5cc9caa49553b1d2";
+let premium=false,mode="auto",tuning="std",A4=440,manualIdx=0,guided=-1,okSince=0;
+try{premium=localStorage.getItem("knight-premium")==="1"}catch(e){}
+
+const freqOf=m=>A4*Math.pow(2,(m-69)/12);
+function refreshLocks(){
+  $("guide").classList.toggle("lock",!premium);$("guide").textContent=(premium?"":"🔒 ")+"Mode guidé";
+  $("calbtn").classList.toggle("lock",!premium);$("calbtn").firstChild.textContent=premium?"Diapason : ":"🔒 Diapason : ";
+  const sel=$("tuning");sel.innerHTML="";
+  for(const [k,t] of Object.entries(TUNINGS)){
+    const o=document.createElement("option");o.value=k;
+    o.textContent=(t.free||premium?"":"🔒 ")+t.label;sel.appendChild(o);}
+  sel.value=tuning;
+}
+function drawStrings(){
+  const n=TUNINGS[tuning].notes;
+  $("strings").innerHTML="";
+  n.forEach((m,i)=>{
+    const b=document.createElement("button");b.id="s"+i;
+    b.innerHTML=nomCourt(m)+"<small>"+freqOf(m).toFixed(1)+" Hz</small>";
+    b.onclick=()=>{manualIdx=i;tone(freqOf(m));if(mode==="auto"){}};
+    $("strings").appendChild(b);
+  });
+}
+$("tuning").onchange=e=>{
+  const t=TUNINGS[e.target.value];
+  if(!t.free&&!premium){e.target.value=tuning;$("premium").open=true;$("premium").scrollIntoView({behavior:"smooth"});return;}
+  tuning=e.target.value;manualIdx=0;guided=-1;drawStrings();setRange();
+};
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("sel",x===b));
+  $("strings").style.display=mode==="chroma"?"none":"flex";
+});
+$("calbtn").onclick=()=>{
+  if(!premium){$("premium").open=true;$("premium").scrollIntoView({behavior:"smooth"});return;}
+  const v=[440,442,444,446,432,435,438].indexOf(A4);A4=[440,442,444,446,432,435,438][(v+1)%7];
+  $("a4v").textContent=A4;drawStrings();
+};
+$("guide").onclick=()=>{
+  if(!premium){$("premium").open=true;$("premium").scrollIntoView({behavior:"smooth"});return;}
+  mode="manual";document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("sel",x.dataset.mode==="manual"));
+  guided=0;manualIdx=0;okSince=0;consigne();
+};
+function consigne(){const m=TUNINGS[tuning].notes[guided];$("msg").textContent="Corde "+(guided+1)+" : jouez le "+nomMidi(m)+" à vide ("+freqOf(m).toFixed(1)+" Hz)";}
+
+// Code Premium
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+$("unlock").onclick=async()=>{
+  const c=$("code").value.trim().toUpperCase();
+  try{
+    if(await sha(c)===CODE_HASH){premium=true;try{localStorage.setItem("knight-premium","1")}catch(e){}
+      $("ulmsg").textContent="Premium débloqué. Merci !";$("ulmsg").style.color="#22c55e";refreshLocks();drawStrings();}
+    else{$("ulmsg").textContent="Code incorrect.";$("ulmsg").style.color="#ef4444";}
+  }catch(e){$("ulmsg").textContent="Impossible de vérifier le code sur ce navigateur.";}
+};
+$("wa").href="https://wa.me/243998113756?text="+encodeURIComponent("Bonjour, j'ai payé l'abonnement Premium de l'Accordeur Knight (1 $). Voici ma preuve de paiement.");
+
+// Note de référence
+let actx=null;
+function tone(f){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();
+    const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0,actx.currentTime);g.gain.linearRampToValueAtTime(.35,actx.currentTime+.03);
+    g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+1.8);
+    o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+1.9);
+  }catch(e){}
 }
 
-function consigne(){const c=CORDES[guided];return `Corde ${c[2]} : jouez le ${c[0]} à vide (${c[1]} Hz)`;}
-$("guide").onclick=()=>{guided=0;okSince=0;$("guide").textContent=consigne();};
+// Détection de la hauteur (algorithme YIN)
+let minF=70,maxF=400;
+function setRange(){const n=TUNINGS[tuning].notes;minF=freqOf(n[0])*0.75;maxF=freqOf(Math.max(...n))*1.6;}
+function yin(buf,sr){
+  const W=Math.floor(buf.length/2),tauMax=Math.min(W-1,Math.floor(sr/minF)),tauMin=Math.max(2,Math.floor(sr/maxF));
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+  if(rms<0.008)return -1;
+  const d=new Float32Array(tauMax+1);
+  for(let t=1;t<=tauMax;t++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+t];s+=x*x;}d[t]=s;}
+  const c=new Float32Array(tauMax+1);c[0]=1;let run=0;
+  for(let t=1;t<=tauMax;t++){run+=d[t];c[t]=d[t]*t/(run||1);}
+  let tau=-1;
+  for(let t=tauMin;t<tauMax;t++){if(c[t]<0.15){while(t+1<tauMax&&c[t+1]<c[t])t++;tau=t;break;}}
+  if(tau<0)return -1;
+  const a=c[tau-1],b=c[tau],e=c[tau+1],den=a-2*b+e,sh=den?0.5*(a-e)/den:0;
+  return sr/(tau+sh);
+}
+
+let hist=[],lastHeard=0;
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)];};
+function show(f){
+  const notes=TUNINGS[tuning].notes;let target,cents,label;
+  if(mode==="chroma"){
+    const m=Math.round(69+12*Math.log2(f/A4));target=m;cents=1200*Math.log2(f/freqOf(m));label=nomCourt(m);
+    document.querySelectorAll(".strings button").forEach(b=>b.classList.remove("on"));
+  }else{
+    let k=0;
+    if(mode==="manual"||guided>=0)k=manualIdx;
+    else notes.forEach((m,i)=>{if(Math.abs(Math.log2(f/freqOf(m)))<Math.abs(Math.log2(f/freqOf(notes[k]))))k=i;});
+    target=notes[k];cents=1200*Math.log2(f/freqOf(target));label=nomCourt(target);
+    notes.forEach((_,i)=>$("s"+i).classList.toggle("on",i===k));
+  }
+  const ok=Math.abs(cents)<5;
+  $("note").textContent=label;$("note").classList.toggle("ok",ok);
+  $("hz").textContent=f.toFixed(1)+" Hz";
+  $("cents").textContent=(cents>0?"+":"")+cents.toFixed(0)+" centièmes de ton";
+  $("needle").style.left=(50+Math.max(-50,Math.min(50,cents)))+"%";
+  $("needle").style.background=ok?"#22c55e":"#ef4444";
+  if(guided>=0){
+    if(ok){okSince=okSince||performance.now();$("msg").textContent="Juste ! Tenez la note…";
+      if(performance.now()-okSince>1200){okSince=0;guided++;manualIdx=guided;
+        if(guided>=notes.length){guided=-1;$("msg").textContent="Bravo, toutes les cordes sont accordées !";}else consigne();}
+    }else{okSince=0;$("msg").textContent=cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde";}
+  }else $("msg").textContent=ok?"Juste !":(cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde");
+}
+function silence(){
+  $("note").textContent="–";$("note").classList.remove("ok");$("hz").textContent="";$("cents").textContent="";
+  $("needle").style.left="50%";$("needle").style.background="#889";
+}
+
 $("start").onclick=async()=>{
   try{
-    if(window.self!==window.top)throw Object.assign(new Error("la page est affichée dans un cadre (aperçu) qui bloque le micro. Ouvrez le fichier directement dans un onglet du navigateur."),{name:"Cadre"});
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("micro non disponible ici. Utilisez Chrome, Edge ou Firefox, avec un fichier ouvert directement (pas en aperçu) ou via http://localhost."),{name:"Indisponible"});
+    if(window.self!==window.top)throw Object.assign(new Error("la page est dans un cadre qui bloque le micro. Ouvrez-la directement dans un onglet du navigateur."),{name:"Cadre"});
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("micro non disponible ici. Utilisez Chrome, Edge ou Firefox, en https."),{name:"Indisponible"});
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
-    an.fftSize=4096;src.connect(an);$("start").style.display="none";$("guide").style.display="inline-block";
-    const buf=new Float32Array(an.fftSize);
-    (function loop(){
-      an.getFloatTimeDomainData(buf);
-      const f=autocorr(buf,ctx.sampleRate);
-      if(f>0){
-        const midi=69+12*Math.log2(f/440),r=Math.round(midi);
-        $("note").textContent=NOMS[((r%12)+12)%12];
-        $("freq").textContent=f.toFixed(1)+" Hz";
-        // corde la plus proche
-        let k=0;if(guided>=0)k=guided;else CORDES.forEach((c,i)=>{if(Math.abs(Math.log2(f/c[1]))<Math.abs(Math.log2(f/CORDES[k][1])))k=i;});
-        const cents=1200*Math.log2(f/CORDES[k][1]);
-        const cl=Math.max(-50,Math.min(50,cents));
-        $("needle").style.left=`calc(${50+cl}% - 3px)`;
-        const ok=Math.abs(cents)<5;
-        if(guided>=0){
-          if(ok){okSince=okSince||performance.now();
-            if(performance.now()-okSince>1200){okSince=0;guided++;
-              if(guided>=CORDES.length){guided=-1;$("msg").textContent="Bravo, toutes les cordes sont accordées !";$("guide").textContent="Recommencer le mode guidé";requestAnimationFrame(loop);return;}
-              $("guide").textContent=consigne();requestAnimationFrame(loop);return;}
-          }else okSince=0;
-        }
-        $("needle").style.background=ok?"#22c55e":"#ef4444";
-        $("msg").textContent=ok?(guided>=0?"Juste ! Tenez la note…":"Juste !"):(cents<0?"Trop grave : serrez la corde":"Trop aigu : desserrez la corde");
-        CORDES.forEach((_,i)=>$("s"+i).classList.toggle("on",i===k));
-      }
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
+    const src=actx.createMediaStreamSource(stream),an=actx.createAnalyser();an.fftSize=8192;src.connect(an);
+    $("start").style.display="none";$("msg").textContent="Jouez une corde à vide";
+    const buf=new Float32Array(an.fftSize);let last=0;
+    (function loop(t){
       requestAnimationFrame(loop);
-    })();
+      if(t-last<45)return;last=t;
+      an.getFloatTimeDomainData(buf);
+      const f=yin(buf,actx.sampleRate);
+      if(f>0){
+        lastHeard=t;hist.push(f);if(hist.length>5)hist.shift();
+        show(med(hist));
+      }else if(t-lastHeard>700){hist=[];silence();}
+    })(0);
   }catch(e){
-    const aide={NotAllowedError:"autorisation refusée. Cliquez sur l'icône de cadenas à gauche de l'adresse, autorisez le micro, puis rechargez la page.",NotFoundError:"aucun micro détecté. Branchez un micro ou vérifiez les réglages du système.",NotReadableError:"le micro est utilisé par une autre application. Fermez-la et réessayez.",SecurityError:"contexte non sécurisé. Ouvrez la page via http://localhost ou https."};
-    $("msg").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);}
+    const aide={NotAllowedError:"autorisation refusée. Autorisez le micro dans les réglages du site, puis rechargez la page.",NotFoundError:"aucun micro détecté.",NotReadableError:"le micro est utilisé par une autre application.",SecurityError:"contexte non sécurisé : ouvrez la page en https."};
+    $("msg").textContent="Micro impossible ("+e.name+") : "+(aide[e.name]||e.message);
+  }
 };
+refreshLocks();drawStrings();setRange();
 </script>
 </body>
 </html>
