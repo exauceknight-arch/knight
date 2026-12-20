@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" font-family="Arial,sans-serif" font-size="13">
+<rect width="1200" height="820" fill="#fff"/>
+<text x="600" y="32" text-anchor="middle" font-size="22" font-weight="bold">Plan d'un petit laboratoire (pièce de 4 m × 3 m)</text>
+<text x="600" y="54" text-anchor="middle" fill="#555">Idée : 3 zones séparées – électronique, ADN / PCR (propre), chimie (ventilée) – plus sécurité</text>
+<!-- room -->
+<rect x="60" y="80" width="800" height="600" fill="#fafafa" stroke="#333" stroke-width="6"/>
+<!-- door bottom-left -->
+<rect x="110" y="674" width="110" height="12" fill="#fff"/><path d="M110 680 A110 110 0 0 1 220 570" fill="none" stroke="#777" stroke-dasharray="4,3"/><line x1="110" y1="680" x2="110" y2="570" stroke="#777" stroke-width="3"/>
+<text x="165" y="705" text-anchor="middle" font-weight="bold">PORTE</text>
+<!-- window top-right -->
+<rect x="540" y="74" width="260" height="12" fill="#bde0fe" stroke="#1d6fd6"/><text x="670" y="70" text-anchor="middle" font-weight="bold" fill="#1d6fd6">FENÊTRE (ventilation)</text>
+<!-- zone A electronics (left) -->
+<rect x="80" y="100" width="250" height="170" fill="#e8f0ff" stroke="#1d6fd6" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="205" y="122" text-anchor="middle" font-weight="bold" fill="#1d6fd6">ZONE A – Électronique</text>
+<rect x="95" y="135" width="215" height="60" fill="#c9d6ea" stroke="#556"/><text x="202" y="170" text-anchor="middle">Établi : Arduino, thermocycleur, PC</text>
+<rect x="95" y="215" width="60" height="40" fill="#fff" stroke="#556"/><text x="125" y="239" text-anchor="middle" font-size="11">Chaise</text>
+<rect x="200" y="215" width="110" height="40" fill="#fde7c8" stroke="#e76f00"/><text x="255" y="233" text-anchor="middle" font-size="11">Multiprise protégée</text><text x="255" y="247" text-anchor="middle" font-size="11">+ disjoncteur</text>
+<!-- zone B DNA/PCR (center-left) -->
+<rect x="80" y="300" width="330" height="180" fill="#e9fbe9" stroke="#2a9d8f" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="245" y="322" text-anchor="middle" font-weight="bold" fill="#2a9d8f">ZONE B – ADN / PCR (zone propre)</text>
+<rect x="95" y="335" width="200" height="60" fill="#cfe9d1" stroke="#365"/><text x="195" y="370" text-anchor="middle">Paillasse propre (tubes, pipettes)</text>
+<rect x="310" y="335" width="85" height="60" fill="#d9ecff" stroke="#1d6fd6"/><text x="352" y="360" text-anchor="middle" font-size="11">Petit</text><text x="352" y="374" text-anchor="middle" font-size="11">réfrigérateur</text><text x="352" y="388" text-anchor="middle" font-size="11">(enzymes)</text>
+<rect x="95" y="415" width="140" height="50" fill="#cfe9d1" stroke="#365"/><text x="165" y="444" text-anchor="middle" font-size="12">Thermocycleur</text>
+<rect x="255" y="415" width="140" height="50" fill="#cfe9d1" stroke="#365"/><text x="325" y="436" text-anchor="middle" font-size="11">Électrophorèse</text><text x="325" y="450" text-anchor="middle" font-size="11">(plus tard)</text>
+<!-- zone C chemistry (right, near window) -->
+<rect x="450" y="100" width="395" height="260" fill="#fff3e0" stroke="#e76f00" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="647" y="122" text-anchor="middle" font-weight="bold" fill="#e76f00">ZONE C – Chimie (ventilée, jamais à côté de la nourriture)</text>
+<rect x="465" y="135" width="365" height="60" fill="#f5deb3" stroke="#a63"/><text x="647" y="170" text-anchor="middle">Paillasse chimie (plateau anti-fuite)</text>
+<circle cx="760" cy="120" r="0" fill="none"/>
+<rect x="470" y="215" width="70" height="55" fill="#fff" stroke="#a63"/><text x="505" y="240" text-anchor="middle" font-size="11">Évier</text><text x="505" y="254" text-anchor="middle" font-size="11">+ eau</text>
+<rect x="560" y="215" width="120" height="55" fill="#ffd6d6" stroke="#d62828"/><text x="620" y="236" text-anchor="middle" font-size="11">Armoire fermée à clé</text><text x="620" y="250" text-anchor="middle" font-size="11">(produits chimiques)</text>
+<rect x="700" y="215" width="130" height="55" fill="#eee" stroke="#555"/><text x="765" y="236" text-anchor="middle" font-size="11">Bidons de déchets</text><text x="765" y="250" text-anchor="middle" font-size="11">étiquetés</text>
+<circle cx="800" cy="320" r="22" fill="#fff" stroke="#1d6fd6" stroke-width="3"/><text x="800" y="325" text-anchor="middle" font-size="11">Fan</text>
+<text x="700" y="325" text-anchor="end" font-size="11" fill="#1d6fd6">extracteur d'air →</text>
+<!-- safety -->
+<rect x="450" y="500" width="395" height="165" fill="#ffe9e9" stroke="#d62828" stroke-width="2" stroke-dasharray="6,4"/>
+<text x="647" y="522" text-anchor="middle" font-weight="bold" fill="#d62828">SÉCURITÉ (près de la porte)</text>
+<rect x="465" y="540" width="80" height="55" fill="#fff" stroke="#d62828"/><text x="505" y="563" text-anchor="middle" font-size="11">Extincteur</text><text x="505" y="577" text-anchor="middle" font-size="11">CO2</text>
+<rect x="560" y="540" width="80" height="55" fill="#fff" stroke="#d62828"/><text x="600" y="563" text-anchor="middle" font-size="11">Trousse de</text><text x="600" y="577" text-anchor="middle" font-size="11">secours</text>
+<rect x="655" y="540" width="80" height="55" fill="#fff" stroke="#d62828"/><text x="695" y="563" text-anchor="middle" font-size="11">Rince-yeux /</text><text x="695" y="577" text-anchor="middle" font-size="11">eau propre</text>
+<rect x="750" y="540" width="80" height="55" fill="#fff" stroke="#d62828"/><text x="790" y="563" text-anchor="middle" font-size="11">Gants, lunettes,</text><text x="790" y="577" text-anchor="middle" font-size="11">blouse</text>
+<text x="647" y="630" text-anchor="middle" font-size="12">Numéros d'urgence affichés · sol sans tapis · pas de nourriture</text>
+<!-- flow arrow -->
+<path d="M205 280 L205 296" stroke="#555" stroke-width="3" marker-end="url(#a)"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#555"/></marker></defs>
+<!-- side panel rules -->
+<rect x="890" y="80" width="290" height="600" rx="8" fill="#f4f6f8" stroke="#ccd"/>
+<text x="1035" y="108" text-anchor="middle" font-weight="bold" font-size="15">Règles d'or</text>
+<g font-size="13">
+<text x="905" y="140">1. Jamais seul pour les produits</text><text x="920" y="157" fill="#555">dangereux : un encadrant ou un ami</text>
+<text x="905" y="190">2. Ne jamais manger / boire dans</text><text x="920" y="207" fill="#555">le labo ; se laver les mains</text>
+<text x="905" y="240">3. Étiqueter chaque flacon</text>
+<text x="905" y="270">4. Électricité : multiprise avec</text><text x="920" y="287" fill="#555">disjoncteur, pas de fils nus</text>
+<text x="905" y="320">5. Chimie : porte ou fenêtre ouverte,</text><text x="920" y="337" fill="#555">gants + lunettes + blouse</text>
+<text x="905" y="370">6. Déchets : jamais à l'évier,</text><text x="920" y="387" fill="#555">bidons étiquetés, à remettre à l'UNIKIN</text>
+<text x="905" y="420">7. Enfants / animaux : pièce fermée</text><text x="920" y="437" fill="#555">à clé</text>
+<text x="905" y="470">8. Cahier de laboratoire : date,</text><text x="920" y="487" fill="#555">ce que tu fais, résultats</text>
+<text x="905" y="540" font-weight="bold" fill="#1d6fd6">Pour commencer (étape 1) :</text>
+<text x="905" y="560">Zone A + zone B seulement.</text>
+<text x="905" y="578">Électronique + PCR sont sans</text><text x="905" y="595">produits dangereux.</text>
+<text x="905" y="625" font-weight="bold" fill="#e76f00">Zone C plus tard, avec encadrant.</text>
+</g>
+<text x="60" y="740" font-size="12" fill="#555">Dimensions indicatives : adapte l'ordre des zones à ta pièce. Garde un passage libre de 80 cm vers la porte.</text>
+</svg>
