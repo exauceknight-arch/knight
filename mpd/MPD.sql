@@ -11,7 +11,7 @@ CREATE TABLE PATIENT (
     Nom_PAT       VARCHAR(50)  NOT NULL,
     Postnom_PAT   VARCHAR(50),
     Prenom_PAT    VARCHAR(50),
-    Sexe_PAT      CHAR(1)      NOT NULL CHECK (Sexe_PAT IN ('M','F')),
+    Sexe_PAT      ENUM('M','F') NOT NULL,
     Tel_PAT       VARCHAR(20),
     Adresse_PAT   VARCHAR(150),
     Date_Naiss    DATE,
