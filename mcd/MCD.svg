@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1420" height="860" font-family="Arial,sans-serif" font-size="14"><rect width="100%" height="100%" fill="#fff"/>
 <text x="710" y="28" text-anchor="middle" font-size="20" font-weight="bold">MCD – Gestion des examens médicaux</text>
-<line x1="290" y1="170.0" x2="445" y2="130" stroke="#444" stroke-width="1.8"/>
+<line x1="290" y1="181.0" x2="445" y2="130" stroke="#444" stroke-width="1.8"/>
 <line x1="760" y1="123.0" x2="605" y2="130" stroke="#444" stroke-width="1.8"/>
-<line x1="165.0" y1="300" x2="165" y2="402" stroke="#444" stroke-width="1.8"/>
+<line x1="165.0" y1="322" x2="165" y2="402" stroke="#444" stroke-width="1.8"/>
 <line x1="400" y1="444.0" x2="245" y2="430" stroke="#444" stroke-width="1.8"/>
 <line x1="660" y1="426.0" x2="800" y2="335" stroke="#444" stroke-width="1.8"/>
 <line x1="1100" y1="298.0" x2="960" y2="335" stroke="#444" stroke-width="1.8"/>
@@ -18,18 +18,19 @@
 <ellipse cx="880" cy="525" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="880" y="530" text-anchor="middle" font-weight="bold">Concerner</text>
 <ellipse cx="530" cy="575" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="530" y="580" text-anchor="middle" font-weight="bold">Nécessiter</text>
 <ellipse cx="880" cy="725" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="880" y="730" text-anchor="middle" font-weight="bold">Produire</text>
-<rect x="40" y="40" width="250" height="260" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="40" y="40" width="250" height="30" fill="#2f6db5"/>
+<rect x="40" y="40" width="250" height="282" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="40" y="40" width="250" height="30" fill="#2f6db5"/>
 <text x="165.0" y="61" text-anchor="middle" fill="#fff" font-weight="bold">PATIENT</text>
 <text x="52" y="90" font-weight="bold" text-decoration="underline">Id_PAT</text>
 <text x="52" y="112">Nom_PAT</text>
 <text x="52" y="134">Postnom_PAT</text>
 <text x="52" y="156">Prénom_PAT</text>
 <text x="52" y="178">Sexe_PAT</text>
-<text x="52" y="200">Tel_Naiss</text>
+<text x="52" y="200">Tel_PAT</text>
 <text x="52" y="222">Adresse_PAT</text>
-<text x="52" y="244">Age</text>
-<text x="52" y="266">Taille</text>
-<text x="52" y="288">Poids</text>
+<text x="52" y="244">Date_Naiss</text>
+<text x="52" y="266">Age</text>
+<text x="52" y="288">Taille</text>
+<text x="52" y="310">Poids</text>
 <rect x="760" y="70" width="240" height="106" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="760" y="70" width="240" height="30" fill="#2f6db5"/>
 <text x="880.0" y="91" text-anchor="middle" fill="#fff" font-weight="bold">DOSSIER</text>
 <text x="772" y="120" font-weight="bold" text-decoration="underline">Num_Dos</text>
@@ -71,9 +72,9 @@
 <text x="1112" y="754">Date_RES</text>
 <text x="1112" y="776">OBS_RES</text>
 <text x="1112" y="798">Statut_RES</text>
-<text x="330.667647595793" y="147.50512320108567" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
+<text x="329.8958777773096" y="155.87296924746587" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
 <text x="718.0427649803877" y="112.89484287185346" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
-<text x="187.0" y="347.0" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="187.0" y="363.0" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
 <text x="358.1702803635753" y="428.22183177477456" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
 <text x="695.2146318846268" y="391.11048927499263" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,n)</text>
 <text x="1059.3941630669021" y="296.731542618033" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>

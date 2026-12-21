@@ -12,8 +12,9 @@ CREATE TABLE PATIENT (
     Postnom_PAT   VARCHAR(50),
     Prenom_PAT    VARCHAR(50),
     Sexe_PAT      CHAR(1)      NOT NULL CHECK (Sexe_PAT IN ('M','F')),
-    Tel_Naiss     VARCHAR(20),
+    Tel_PAT       VARCHAR(20),
     Adresse_PAT   VARCHAR(150),
+    Date_Naiss    DATE,
     Age           INT,
     Taille        DECIMAL(5,2),
     Poids         DECIMAL(5,2)
