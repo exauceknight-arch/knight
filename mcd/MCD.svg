@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="860" font-family="Arial,sans-serif" font-size="14"><rect width="100%" height="100%" fill="#fff"/>
+<text x="710" y="28" text-anchor="middle" font-size="20" font-weight="bold">MCD – Gestion des examens médicaux</text>
+<line x1="290" y1="170.0" x2="445" y2="130" stroke="#444" stroke-width="1.8"/>
+<line x1="760" y1="123.0" x2="605" y2="130" stroke="#444" stroke-width="1.8"/>
+<line x1="165.0" y1="300" x2="165" y2="402" stroke="#444" stroke-width="1.8"/>
+<line x1="400" y1="444.0" x2="245" y2="430" stroke="#444" stroke-width="1.8"/>
+<line x1="660" y1="426.0" x2="800" y2="335" stroke="#444" stroke-width="1.8"/>
+<line x1="1100" y1="298.0" x2="960" y2="335" stroke="#444" stroke-width="1.8"/>
+<line x1="660" y1="462.0" x2="800" y2="525" stroke="#444" stroke-width="1.8"/>
+<line x1="1100" y1="545.0" x2="960" y2="525" stroke="#444" stroke-width="1.8"/>
+<line x1="530.0" y1="508" x2="530" y2="547" stroke="#444" stroke-width="1.8"/>
+<line x1="530.0" y1="640" x2="530" y2="603" stroke="#444" stroke-width="1.8"/>
+<line x1="660" y1="704.0" x2="800" y2="725" stroke="#444" stroke-width="1.8"/>
+<line x1="1100" y1="735.0" x2="960" y2="725" stroke="#444" stroke-width="1.8"/>
+<ellipse cx="525" cy="130" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="525" y="135" text-anchor="middle" font-weight="bold">Posséder</text>
+<ellipse cx="165" cy="430" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="165" y="435" text-anchor="middle" font-weight="bold">Demander</text>
+<ellipse cx="880" cy="335" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="880" y="340" text-anchor="middle" font-weight="bold">Réaliser</text>
+<ellipse cx="880" cy="525" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="880" y="530" text-anchor="middle" font-weight="bold">Concerner</text>
+<ellipse cx="530" cy="575" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="530" y="580" text-anchor="middle" font-weight="bold">Nécessiter</text>
+<ellipse cx="880" cy="725" rx="80" ry="28" fill="#fdf1e3" stroke="#d9822b" stroke-width="2"/><text x="880" y="730" text-anchor="middle" font-weight="bold">Produire</text>
+<rect x="40" y="40" width="250" height="260" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="40" y="40" width="250" height="30" fill="#2f6db5"/>
+<text x="165.0" y="61" text-anchor="middle" fill="#fff" font-weight="bold">PATIENT</text>
+<text x="52" y="90" font-weight="bold" text-decoration="underline">Id_PAT</text>
+<text x="52" y="112">Nom_PAT</text>
+<text x="52" y="134">Postnom_PAT</text>
+<text x="52" y="156">Prénom_PAT</text>
+<text x="52" y="178">Sexe_PAT</text>
+<text x="52" y="200">Tel_Naiss</text>
+<text x="52" y="222">Adresse_PAT</text>
+<text x="52" y="244">Age</text>
+<text x="52" y="266">Taille</text>
+<text x="52" y="288">Poids</text>
+<rect x="760" y="70" width="240" height="106" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="760" y="70" width="240" height="30" fill="#2f6db5"/>
+<text x="880.0" y="91" text-anchor="middle" fill="#fff" font-weight="bold">DOSSIER</text>
+<text x="772" y="120" font-weight="bold" text-decoration="underline">Num_Dos</text>
+<text x="772" y="142">Date_ouv</text>
+<text x="772" y="164">Statut_Dos</text>
+<rect x="1100" y="190" width="260" height="216" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="1100" y="190" width="260" height="30" fill="#2f6db5"/>
+<text x="1230.0" y="211" text-anchor="middle" fill="#fff" font-weight="bold">PERSONNEL</text>
+<text x="1112" y="240" font-weight="bold" text-decoration="underline">Id_PER</text>
+<text x="1112" y="262">Nom_PER</text>
+<text x="1112" y="284">Postnom_PER</text>
+<text x="1112" y="306">Prénom_PER</text>
+<text x="1112" y="328">Fonction_PER</text>
+<text x="1112" y="350">Tel_PER</text>
+<text x="1112" y="372">Adresse</text>
+<text x="1112" y="394">Spécialité</text>
+<rect x="400" y="380" width="260" height="128" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="400" y="380" width="260" height="30" fill="#2f6db5"/>
+<text x="530.0" y="401" text-anchor="middle" fill="#fff" font-weight="bold">EXAMEN</text>
+<text x="412" y="430" font-weight="bold" text-decoration="underline">Num_EXA</text>
+<text x="412" y="452">Nom_EXA</text>
+<text x="412" y="474">Descr_EXA</text>
+<text x="412" y="496">Tarif_EXA</text>
+<rect x="1100" y="470" width="240" height="150" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="1100" y="470" width="240" height="30" fill="#2f6db5"/>
+<text x="1220.0" y="491" text-anchor="middle" fill="#fff" font-weight="bold">PAIEMENT</text>
+<text x="1112" y="520" font-weight="bold" text-decoration="underline">Num_PAI</text>
+<text x="1112" y="542">Montant_PAI</text>
+<text x="1112" y="564">Date_PAI</text>
+<text x="1112" y="586">Mode_PAI</text>
+<text x="1112" y="608">Motif_PAI</text>
+<rect x="400" y="640" width="260" height="128" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="400" y="640" width="260" height="30" fill="#2f6db5"/>
+<text x="530.0" y="661" text-anchor="middle" fill="#fff" font-weight="bold">PRELEVEMENT</text>
+<text x="412" y="690" font-weight="bold" text-decoration="underline">Code_PRE</text>
+<text x="412" y="712">Typ_PRE</text>
+<text x="412" y="734">Date_PRE</text>
+<text x="412" y="756">Statut_PRE</text>
+<rect x="1100" y="660" width="240" height="150" fill="#eef4fb" stroke="#2f6db5" stroke-width="2"/><rect x="1100" y="660" width="240" height="30" fill="#2f6db5"/>
+<text x="1220.0" y="681" text-anchor="middle" fill="#fff" font-weight="bold">RESULTAT</text>
+<text x="1112" y="710" font-weight="bold" text-decoration="underline">Num_RES</text>
+<text x="1112" y="732">Valeur_RES</text>
+<text x="1112" y="754">Date_RES</text>
+<text x="1112" y="776">OBS_RES</text>
+<text x="1112" y="798">Statut_RES</text>
+<text x="330.667647595793" y="147.50512320108567" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
+<text x="718.0427649803877" y="112.89484287185346" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
+<text x="187.0" y="347.0" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="358.1702803635753" y="428.22183177477456" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="695.2146318846268" y="391.11048927499263" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,n)</text>
+<text x="1059.3941630669021" y="296.731542618033" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="698.3007032173545" y="467.2353164478095" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="1058.422121266231" y="527.060303038033" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,n)</text>
+<text x="552.0" y="530.55" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,n)</text>
+<text x="552.0" y="619.35" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
+<text x="701.5353268204685" y="698.2302990230703" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(0,1)</text>
+<text x="1058.106734607109" y="720.0076239005078" text-anchor="middle" font-weight="bold" fill="#a33" stroke="#fff" stroke-width="4" paint-order="stroke">(1,1)</text>
+<text x="40" y="835" font-size="13">Identifiant souligné · Rectangle = entité · Ellipse = relation · (min,max) = cardinalités</text></svg>
