@@ -1,0 +1,55 @@
+{
+  "name": "knight-chat",
+  "displayName": "Knight Chat",
+  "description": "Un assistant de code façon ChatGPT dans VS Code.",
+  "version": "0.1.0",
+  "publisher": "knight",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "https://github.com/exauceknight-arch/knight.git", "directory": "extension-vscode" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["AI", "Chat"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "knightChat", "title": "Knight Chat", "icon": "media/icon.svg" }]
+    },
+    "views": {
+      "knightChat": [{ "type": "webview", "id": "knightChat.view", "name": "Discussion" }]
+    },
+    "commands": [
+      { "command": "knightChat.setApiKey", "title": "Knight Chat : Enregistrer la clé API" },
+      { "command": "knightChat.newChat", "title": "Knight Chat : Nouvelle discussion", "icon": "$(add)" },
+      { "command": "knightChat.explain", "title": "Knight Chat : Expliquer le code sélectionné" },
+      { "command": "knightChat.fix", "title": "Knight Chat : Corriger le code sélectionné" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "knightChat.newChat", "when": "view == knightChat.view", "group": "navigation" }
+      ],
+      "editor/context": [
+        { "command": "knightChat.explain", "when": "editorHasSelection", "group": "knight@1" },
+        { "command": "knightChat.fix", "when": "editorHasSelection", "group": "knight@2" }
+      ]
+    },
+    "configuration": {
+      "title": "Knight Chat",
+      "properties": {
+        "knightChat.baseUrl": {
+          "type": "string",
+          "scope": "machine",
+          "default": "https://api.openai.com/v1",
+          "description": "Adresse d'une API compatible OpenAI. Pour Ollama (gratuit, sur votre ordinateur) : http://localhost:11434/v1"
+        },
+        "knightChat.model": {
+          "type": "string",
+          "scope": "machine",
+          "default": "gpt-4o-mini",
+          "description": "Nom du modèle à utiliser."
+        }
+      }
+    }
+  }
+}
