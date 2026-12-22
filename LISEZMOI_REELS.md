@@ -2,16 +2,16 @@
 
 | Ordre | Fichier | Durée | Sujet |
 |---|---|---|---|
-| 1 | reel_01_le_defi.mp4 | 22 s | Le défi : plan en 3 zones + budget |
-| 2 | reel_02_double_helice.mp4 | 15 s | L'ADN et la double hélice (fermeture éclair) |
-| 3 | reel_03_pieces_thermocycleur.mp4 | 24 s | Les 6 pièces du thermocycleur |
-| 4 | reel_04_adn_de_banane.mp4 | 26 s | Extraire de l'ADN de banane |
-| 5 | reel_05_cycle_pcr_simulation.mp4 | 26 s | Cycle PCR 95/55/72 °C (simulation) |
-| 6 | reel_06_lire_le_code.mp4 | 26 s | Lire le code génétique (codons) |
-| 7 | reel_07_plan_du_labo.mp4 | 24 s | Plan du petit labo et règles de sécurité |
-| 8 | reel_08_pourquoi.mp4 | 17 s | Pourquoi je fais ça (conclusion) |
+| 1 | reel_01_le_defi.mp4 | 78 s | Le défi : plan en 3 zones + budget |
+| 2 | reel_02_double_helice.mp4 | 70 s | L'ADN et la double hélice (fermeture éclair) |
+| 3 | reel_03_pieces_thermocycleur.mp4 | 80 s | Les 6 pièces du thermocycleur |
+| 4 | reel_04_adn_de_banane.mp4 | 74 s | Extraire de l'ADN de banane |
+| 5 | reel_05_cycle_pcr_simulation.mp4 | 72 s | Cycle PCR 95/55/72 °C (simulation) |
+| 6 | reel_06_lire_le_code.mp4 | 77 s | Lire le code génétique (codons) |
+| 7 | reel_07_plan_du_labo.mp4 | 78 s | Plan du petit labo et règles de sécurité |
+| 8 | reel_08_pourquoi.mp4 | 62 s | Pourquoi je fais ça (conclusion) |
 
-Ces vidéos sont des animations pédagogiques sous-titrées. Il n'y a pas de voix : enregistre ta voix off (scripts dans reels_labo.md) et remplace la musique de fond dans CapCut/InShot.
+Ces vidéos sont des animations pédagogiques sous-titrées, avec une voix de synthèse française (Piper, voix « siwis ») et une musique douce. Le texte de la narration est dans animations/narration.json : tu peux la remplacer par ta propre voix dans CapCut/InShot.
 Sois transparent : le Reel 5 est une simulation. Filme le vrai thermocycleur quand il fonctionnera.
 
 ## Légendes proposées
