@@ -1,0 +1,125 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,cv=document.getElementById('c'),g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
+const fade=(t,a,b,f=0.4)=>clamp((t-a)/f)*clamp((b-t)/f);
+const BC={A:'#2ec4b6',T:'#ff9f1c',G:'#9b5de5',C:'#f1c40f'};
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function text(t,x,y,size,col='#fff',a=1,w='bold',al='center',font='Arial'){g.globalAlpha=a;g.fillStyle=col;g.font=`${w} ${size}px ${font}`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y);g.globalAlpha=1}
+function box(x,y,w,h,fill,stroke,a=1,r=24,lw=4){g.globalAlpha=a;g.fillStyle=fill;rr(x,y,w,h,r);g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}g.globalAlpha=1}
+function chip(x,y,l,s=60,a=1){g.globalAlpha=a;g.fillStyle=BC[l];rr(x-s/2,y-s/2,s,s,10);g.fill();g.fillStyle='#fff';g.font=`bold ${s*0.62}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(l,x,y+2);g.globalAlpha=1}
+function bg(t){const b=g.createLinearGradient(0,0,0,H);b.addColorStop(0,'#0b1020');b.addColorStop(1,'#1a1040');g.fillStyle=b;g.fillRect(0,0,W,H);
+ g.globalAlpha=.07;g.fillStyle='#fff';for(let i=0;i<26;i++){const x=(i*173)%W,y=(H-((t*40+i*97)%H));g.font='bold 60px Arial';g.textAlign='center';g.fillText('ATGC'[i%4],x,y)}g.globalAlpha=1}
+function frame(t,dur,n,title,subs){bg(t);g.fillStyle='#ffd166';g.fillRect(0,0,W*t/dur,14);
+ text(`De zéro à scientifique · Épisode ${n}`,540,70,32,'#ffd166',.9);
+ for(const[a,b,s,s2]of title){const f=fade(t,a,b);if(f>0){text(s,540,180,74,'#fff',f);if(s2)text(s2,540,262,42,'#bcd',f,'normal')}}
+ for(const[a,b,s]of subs){const f=fade(t,a,b,.3);if(f>0){const w=Math.min(1000,g.measureText(s).width+60);g.font='bold 48px Arial';const ww=Math.min(1020,g.measureText(s).width+70);box(540-ww/2,1610,ww,90,'rgba(0,0,0,.55)',null,f,24);text(s,540,1656,48,'#fff',f)}}}
+function pill(x,y,w,h,s,fill,a=1,size=34){box(x-w/2,y-h/2,w,h,fill,null,a,h/2);text(s,x,y+2,size,'#fff',a)}
+function icon(k,x,y,s,a=1){g.save();g.globalAlpha=a;g.translate(x,y);g.scale(s,s);
+ if(k==='uno'){g.fillStyle='#0a7c86';rr(-80,-50,160,100,6);g.fill();g.fillStyle='#c0c0c0';g.fillRect(-80,-35,38,32);g.fillStyle='#222';g.fillRect(-20,-8,55,14);g.fillRect(-70,10,24,32);g.fillStyle='#e0e0e0';g.beginPath();g.arc(60,-28,8,0,7);g.fill()}
+ if(k==='peltier'){g.fillStyle='#f5f5f5';g.fillRect(-60,-60,120,120);g.fillStyle='#d9d9d9';for(let i=0;i<25;i++)g.fillRect(-52+(i%5)*21,-52+Math.floor(i/5)*21,16,16);g.strokeStyle='#d62828';g.lineWidth=4;g.beginPath();g.moveTo(-60,-30);g.quadraticCurveTo(-100,-20,-95,50);g.stroke();g.strokeStyle='#ddd';g.beginPath();g.moveTo(-60,-15);g.quadraticCurveTo(-85,0,-80,60);g.stroke()}
+ if(k==='bts'){g.fillStyle='#b3202a';g.fillRect(-80,-50,160,100);g.fillStyle='#222';g.fillRect(-60,-35,50,55);g.fillRect(10,-30,55,45);g.fillStyle='#2a9d8f';g.fillRect(-75,30,36,14);g.fillRect(40,30,36,14)}
+ if(k==='ntc'){g.fillStyle='#2a2a2a';g.beginPath();g.ellipse(-50,0,18,24,0,0,7);g.fill();g.strokeStyle='#ddd';g.lineWidth=4;g.beginPath();g.moveTo(-34,-4);g.bezierCurveTo(10,-4,30,40,80,40);g.stroke();g.strokeStyle='#d62828';g.beginPath();g.moveTo(-34,6);g.bezierCurveTo(10,10,30,55,80,55);g.stroke()}
+ if(k==='block'){g.fillStyle='#e6e9ee';g.beginPath();g.moveTo(-70,-20);g.lineTo(20,-20);g.lineTo(60,-50);g.lineTo(-30,-50);g.fill();g.fillStyle='#c4c9d1';g.fillRect(-70,-20,90,70);g.fillStyle='#a9aeb8';g.beginPath();g.moveTo(20,-20);g.lineTo(60,-50);g.lineTo(60,20);g.lineTo(20,50);g.fill();g.fillStyle='#555';for(let i=0;i<3;i++){g.beginPath();g.arc(-20+i*22,-35,6,0,7);g.fill()}}
+ if(k==='sink'){g.fillStyle='#9aa0a6';g.fillRect(-70,25,140,22);g.fillStyle='#b8bec6';for(let i=0;i<10;i++)g.fillRect(-68+i*14,-30,7,56);g.fillStyle='#222';rr(-30,-60,60,30,6);g.fill();g.fillStyle='#555';g.beginPath();g.arc(0,-45,11,0,7);g.fill()}
+ g.restore()}
+const EP={};
+// ---------------- EP1
+EP[1]={dur:22,draw(t){
+ frame(t,22,1,[[4,12,'3 zones, 1 labo'],[12,19,'Le budget','en dollars, hors transport']],[[0.3,3.8,'Un labo de génétique à Kinshasa ?'],[4.5,11.8,'Électronique, ADN/PCR, chimie'],[12.5,18.8,'Départ minimal : 300 à 600 $'],[19,22,'Suis la série !']]);
+ if(t<4.2){const f=fade(t,0,4.2),s=1+.08*Math.sin(t*4);text('Un labo de génétique',540,720,84,'#fff',f);text('à Kinshasa ?',540,830,96,'#ffd166',f);g.save();g.translate(540,1170);g.scale(s,s);text('?',0,0,360,'#ffd166',f*.9);g.restore()}
+ if(t>=4&&t<12.2){const Z=[['A · Électronique','le thermocycleur Arduino','#1d6fd6',4.5],['B · ADN / PCR','la zone propre','#2a9d8f',6.5],['C · Chimie','avec encadrant seulement','#e76f00',8.5]];
+  Z.forEach(([a,b,c,t0],i)=>{const p=ease((t-t0)/.7),f=fade(t,t0-.01,12,.5)*1;box(90+(1-p)*900,400+i*350,900,290,c+'33',c,clamp(p)*fade(t,0,12,.01)*clamp((12.2-t)/.4));text(a,540,490+i*350,66,'#fff',clamp(p)*clamp((12.2-t)/.4));text(b,540,590+i*350,44,'#cde',clamp(p)*clamp((12.2-t)/.4),'normal')});
+  if(t>10.5){const f=clamp((t-10.5)/.5)*clamp((12.2-t)/.4);text('★ Commence par A',540,1500,56,'#ffd166',f)}}
+ if(t>=12&&t<19.2){const R=[['Départ minimal',300,600,'#2ec4b6'],['Avec ADN / PCR',500,1350,'#ff9f1c'],['Labo complet',600,1600,'#9b5de5']],o=clamp((19.2-t)/.4);
+  R.forEach(([n,a,b,c],i)=>{const y=520+i*330,p=ease((t-12.6-i*.9)/1.2);text(n,100,y-70,48,'#fff',o,'bold','left');box(100,y-30,800,70,'rgba(255,255,255,.1)',null,o,35);g.globalAlpha=o;g.fillStyle=c;rr(100,y-30,Math.max(1,800*b/1600*p),70,35);g.fill();g.globalAlpha=1;text(`≈ ${a}–${b} $`,100,y+90,46,c,o*clamp(p*2),'bold','left')})}
+ if(t>=19){const f=fade(t,19,22.01,.5);text('De zéro à scientifique',540,800,80,'#ffd166',f);text('Épisode 2 : l\'ADN en 30 secondes',540,930,48,'#fff',f,'normal')}
+}};
+// ---------------- EP3
+EP[3]={dur:24,draw(t){
+ frame(t,24,3,[[0.3,13,'Les pièces du thermocycleur'],[13.3,22,'Comment ça marche']],[[1,13,'6 pièces, environ 100 $'],[13.5,18.5,'De haut en bas : tubes, bloc, Peltier, radiateur'],[18.5,21.8,'Le Peltier chauffe… ou refroidit'],[22,24,'Suivant : ça chauffe !']]);
+ const C=[['uno','Arduino Uno','le cerveau'],['peltier','Module Peltier','chauffe et refroidit'],['bts','Pont en H BTS7960','inverse le courant'],['ntc','Thermistance NTC','mesure la température'],['block','Bloc d\'aluminium','porte les tubes'],['sink','Radiateur + ventilo','évacue la chaleur']];
+ const out=clamp((13.2-t)/.5);
+ if(t<13.3)C.forEach(([k,a,b],i)=>{const t0=1+i*1.8,p=ease((t-t0)/.6),x=50+(i%2)*510,y=340+Math.floor(i/2)*380,s=.9+.1*p;box(x,y,470,340,'rgba(255,255,255,.08)','#ffd166',clamp(p)*out,26,3);icon(k,x+235,y+120,1.25*s,clamp(p)*out);text(a,x+235,y+250,38,'#fff',clamp(p)*out);text(b,x+235,y+298,30,'#bcd',clamp(p)*out,'normal')});
+ if(t>=13){const f=clamp((t-13.3)/.6)*clamp((22.3-t)/.5),L=[['Tubes PCR 0,2 mL','#cde',620],['Bloc d\'aluminium','#c4c9d1',760],['Module Peltier','#f5f5f5',900],['Radiateur + ventilateur','#9aa0a6',1040]];
+  L.forEach(([n,c,y],i)=>{box(240,y-50,600,90,c,null,f,14);text(n,540,y-3,40,'#111',f)});
+  const hot=t>=14&&t<18.5,cold=t>=18.5&&t<22;
+  if(hot){const a=fade(t,14,18.5);for(let i=0;i<3;i++){const yy=1010-((t*120+i*100)%300);g.globalAlpha=a*clamp((yy-700)/80);g.fillStyle='#ff4d4d';text('↑',420+i*120,yy,80,'#ff4d4d',a);}text('95 °C : on chauffe le bloc',540,1260,52,'#ff4d4d',a)}
+  if(cold){const a=fade(t,18.5,22);for(let i=0;i<3;i++){const yy=720+((t*120+i*100)%300);text('↓',420+i*120,yy,80,'#4da3ff',a)}text('55 °C : on refroidit le bloc',540,1260,52,'#4da3ff',a)}
+  if(f>0)text('Le ventilateur évacue la chaleur',540,1380,40,'#bcd',f*.9,'normal')}
+}};
+// ---------------- EP4
+function beaker(x,y,w,h,level,col,a=1){g.globalAlpha=a;g.fillStyle=col;g.fillRect(x+5,y+h*(1-level),w-10,h*level-5);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=8;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+h);g.lineTo(x+w,y+h);g.lineTo(x+w,y);g.stroke();g.globalAlpha=1}
+EP[4]={dur:26,draw(t){
+ const S=[[0,5.5,'1. Écrase une banane'],[5.5,11.5,'2. Eau + sel + savon, mélange doucement'],[11.5,17,'3. Filtre avec un filtre à café'],[17,23,'4. Verse de l\'alcool froid, doucement'],[23,26,'Ces filaments blancs : de l\'ADN !']];
+ frame(t,26,4,[[0.3,22.8,'L\'ADN de banane','une expérience sans danger']],S.map(s=>[s[0]+.2,s[1]-.1,s[2]]));
+ const cx=540;
+ if(t<5.7){const a=clamp((5.7-t)/.4);g.globalAlpha=a;g.fillStyle='#cfd8dc';g.beginPath();g.ellipse(cx,1050,360,100,0,0,Math.PI);g.lineTo(cx-360,1050);g.fill();g.fillStyle='#eceff1';g.beginPath();g.ellipse(cx,1050,360,100,0,0,7);g.fill();
+  const sq=Math.sin(t*5)*.06;g.fillStyle='#f6e27a';g.beginPath();g.ellipse(cx,1055,260*(1+sq),60*(1-sq),0,0,7);g.fill();g.fillStyle='#e0c85a';for(let i=0;i<12;i++){g.beginPath();g.arc(cx-200+i*36,1050+Math.sin(i*3)*12,8,0,7);g.fill()}
+  const my=700+Math.abs(Math.sin(t*3))*220;g.fillStyle='#8a8f98';g.fillRect(cx-25,my-200,50,200);g.fillRect(cx-80,my,160,30);g.globalAlpha=1}
+ if(t>=5.4&&t<11.9){const a=clamp((t-5.4)/.4)*clamp((11.9-t)/.4),lv=ease((t-6.5)/4)*.6;beaker(cx-200,720,400,550,lv,'#eadf9b',a);
+  [['EAU',6,'#4da3ff'],['SEL',7.4,'#fff'],['SAVON',8.8,'#2ec4b6']].forEach(([n,t0,c])=>{const p=clamp((t-t0)/1.2);if(p>0&&p<1){pill(cx,500+p*430,200,70,n,c,a,40)}});
+  if(t>9.8){g.save();g.globalAlpha=a;g.translate(cx,800);g.rotate(Math.sin(t*5)*.25);g.fillStyle='#bbb';g.fillRect(-8,-30,16,330);g.restore()}}
+ if(t>=11.4&&t<17.4){const a=clamp((t-11.4)/.4)*clamp((17.4-t)/.4);beaker(cx-200,980,400,350,ease((t-12)/4)*.45,'#f0e8b0',a);
+  g.globalAlpha=a;g.fillStyle='#e0e0e0';g.beginPath();g.moveTo(cx-230,640);g.lineTo(cx+230,640);g.lineTo(cx+30,900);g.lineTo(cx-30,900);g.closePath();g.fill();g.fillStyle='#fff7d6';g.beginPath();g.moveTo(cx-200,660);g.lineTo(cx+200,660);g.lineTo(cx+20,880);g.lineTo(cx-20,880);g.fill();
+  for(let i=0;i<4;i++){const p=((t*1.4+i*.25)%1);g.fillStyle='#f0e8b0';g.beginPath();g.arc(cx,900+p*(1340-900-ease(t-12)*20),9,0,7);g.fill()}g.globalAlpha=1}
+ if(t>=16.8){const a=clamp((t-16.8)/.4)*clamp((26-t)/.5);beaker(cx-200,720,400,550,.6,'#f0e8b0',a*.9);
+  const pa=ease((t-17.4)/2);g.globalAlpha=a;g.fillStyle='rgba(180,220,255,.55)';g.fillRect(cx-195,720+550*.4-5-220*pa,390,220*pa);g.globalAlpha=1;
+  const tp=ease((t-19.5)/3.5);if(tp>0){g.globalAlpha=a*tp;g.strokeStyle='#fff';g.lineWidth=7;g.lineCap='round';for(let i=0;i<9;i++){const x0=cx-150+i*38;g.beginPath();g.moveTo(x0,720+550*.4);for(let k=1;k<=12;k++){g.lineTo(x0+Math.sin(k+i+t*2)*16,720+550*.4-k*16*tp)}g.stroke()}g.globalAlpha=1;g.lineCap='butt'}
+  if(t>=22.8)text('ADN',cx,640,90,'#fff',clamp((t-22.8)/.5));
+  pill(cx,1400,640,70,'Adulte présent · alcool loin du feu','#d62828',a*.9,34)}
+}};
+// ---------------- EP5
+const PROF=[[0,95],[30,95],[35,55],[65,55],[69,72],[129,72],[135,95]];
+function Tprof(s){s=((s%135)+135)%135;for(let i=0;i<PROF.length-1;i++){const[a,x]=PROF[i],[b,y]=PROF[i+1];if(s>=a&&s<=b)return lerp(x,y,(s-a)/(b-a))}return 95}
+EP[5]={dur:26,draw(t){
+ frame(t,26,5,[[0.3,22.5,'Le cycle PCR','simulation pédagogique']],[[.5,3,'30 cycles de température'],[3,15,'95 °C → 55 °C → 72 °C'],[15,20.8,'Chaque cycle double les copies'],[21.5,26,'≈ 1 milliard de copies !']]);
+ const px=100,pw=880,py=380,ph=480;
+ g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=2;[55,72,95].forEach(v=>{const y=py+ph*(1-(v-40)/65);g.beginPath();g.moveTo(px,y);g.lineTo(px+pw,y);g.stroke();text(v+'°',px-12,y,34,'#bcd',1,'normal','right')});
+ const span=3*135;let tc;if(t<15)tc=clamp((t-3)/12)*span;else tc=span;
+ g.strokeStyle='#ff9f1c';g.lineWidth=8;g.lineJoin='round';g.beginPath();let first=true;
+ const upto=t<15?tc:span;for(let s=0;s<=upto;s+=1.5){const x=px+pw*s/span,y=py+ph*(1-(Tprof(s)-40)/65);if(first){g.moveTo(x,y);first=false}else g.lineTo(x,y)}g.stroke();
+ let curT=95,cyc=1;
+ if(t>=3&&t<15){curT=Tprof(tc);cyc=Math.floor(tc/135)+1;const x=px+pw*tc/span,y=py+ph*(1-(curT-40)/65);g.fillStyle='#fff';g.beginPath();g.arc(x,y,16,0,7);g.fill()}
+ if(t>=15){const n=Math.floor(3+ease((t-15)/5.5)*27);cyc=Math.min(30,n);const ph2=(t*3)%span,x=px+pw*ph2/span,y=py+ph*(1-(Tprof(ph2)-40)/65);g.fillStyle='#fff';g.beginPath();g.arc(x,y,16,0,7);g.fill();curT=Tprof(ph2)}
+ if(t<3)cyc=0;
+ const lab=curT>85?['95 °C','on sépare les brins','#ff4d4d']:curT<62?['55 °C','les amorces s\'accrochent','#4da3ff']:['72 °C','l\'enzyme reconstruit','#ff9f1c'];
+ if(t>=3){text(lab[0],540,990,120,lab[2],1);text(lab[1],540,1090,48,'#fff',1,'normal')}
+ const n=Math.min(30,Math.max(cyc,0)),copies=Math.pow(2,n);
+ text(`Cycle ${n} / 30`,540,1200,64,'#ffd166',t>=3?1:0);
+ text(`Copies : ${copies.toLocaleString('fr-FR').replace(/\u202f/g,' ')}`,540,1300,56,'#fff',t>=3?1:0);
+ const dots=Math.min(copies,120);for(let i=0;i<dots;i++){const x=150+(i%30)*26,y=1390+Math.floor(i/30)*30;g.fillStyle=i%2?'#4da3ff':'#ff4d4d';g.beginPath();g.arc(x,y,9,0,7);g.fill()}
+ text('Simulation — pas une mesure réelle',540,1540,34,'#8aa',.9,'normal');
+}};
+// ---------------- EP6
+EP[6]={dur:26,draw(t){
+ frame(t,26,6,[[0.3,10,'À quoi ressemble','le code génétique ?'],[10,18,'Trois lettres = un codon'],[18,26,'Lire, puis copier']],[[1,10,'Un simple fichier texte'],[10.5,17.8,'Chaque codon donne un acide aminé'],[18.2,23.8,'Le séquençage lit. La PCR copie.'],[24,26,'Suivant : le plan du labo']]);
+ box(60,360,960,250,'#111','#444',1,18,3);text('>sequence_exemple',100,410,40,'#9cdcfe',1,'bold','left','monospace');
+ const S='ATGGCTAAATGGCGTACC',n=Math.floor(clamp((t-1.5)/5)*S.length);let str='';
+ text(S.slice(0,n)+(t<8&&Math.floor(t*3)%2?'▌':''),100,500,62,'#b5e48c',1,'bold','left','monospace');
+ const cod=['ATG','GCT','AAA','TGG'],names=['Méthionine','Alanine','Lysine','Tryptophane'],sx=108,cs=66,cg=24;
+ if(t>=6.5){const m=ease((t-6.5)/1.5);cod.forEach((c,k)=>{const x0=sx+k*(3*cs+cg);for(let j=0;j<3;j++)chip(x0+j*cs+cs/2,850,c[j],cs-6,m)})}
+ cod.forEach((c,k)=>{const t0=10.5+k*1.7,p=clamp((t-t0)/.6),cxk=sx+k*(3*cs+cg)+99;if(p>0){g.strokeStyle='#ffd166';g.lineWidth=5;g.beginPath();g.moveTo(cxk,905);g.lineTo(cxk,905+200*p);g.stroke();pill(cxk,1180,215,78,names[k],'#6a4c93',p,30)}});
+ if(t>=18){const f=fade(t,18,26,.5);text('Séquençage : lit les lettres',540,1300,52,'#2ec4b6',f);text('PCR : fait des copies',540,1390,52,'#ff9f1c',f);text('Même ADN, deux métiers',540,1500,40,'#bcd',f,'normal')}
+}};
+// ---------------- EP7
+EP[7]={dur:24,draw(t){
+ frame(t,24,7,[[0.3,22,'Plan du petit labo','pièce de 4 m × 3 m']],[[1,5,'Trois zones séparées'],[5.5,11.5,'La sécurité près de la porte'],[12,17.5,'Commence par la zone A'],[18,23.8,'Jamais seul avec des produits dangereux']]);
+ const f=(t0)=>clamp((t-t0)/.6);g.strokeStyle='#fff';g.lineWidth=10;g.strokeRect(90,400,900,700);
+ g.fillStyle='#bde0fe';g.fillRect(640,394,300,12);text('fenêtre',790,375,30,'#8cf',1,'normal');
+ g.fillStyle='#1a1040';g.fillRect(130,1094,120,12);text('porte',190,1135,30,'#bcd',1,'normal');
+ const Z=[[120,430,330,240,'#1d6fd6','A · Électronique',1.5],[120,700,420,280,'#2a9d8f','B · ADN / PCR',3],[570,430,390,330,'#e76f00','C · Chimie (ventilée)',4.2],[570,800,390,260,'#d62828','Sécurité',6.5]];
+ Z.forEach(([x,y,w,h,c,n,t0])=>{const a=f(t0),pulse=(t>=12&&t<17.5&&n[0]==='A')?.25*Math.sin(t*6)+.25:0;box(x,y,w,h,c+(pulse?'66':'33'),c,a,16,4);text(n,x+w/2,y+h/2,n.length>14?34:40,'#fff',a)});
+ const R=[['Zone A : aucun produit dangereux',12.2],['Zone C : avec encadrant seulement',14.5],['Extincteur + trousse près de la porte',16.8],['Rien à manger dans le labo',19],['Étiquette tout, déchets dans des bidons',21]];
+ R.forEach(([s,t0],i)=>{const a=f(t0);text('✓ '+s,100,1250+i*70,40,'#fff',a,'normal','left')});
+}};
+// ---------------- EP8
+EP[8]={dur:17,draw(t){
+ frame(t,17,8,[],[]);
+ const L=[[0.2,3.2,['Pourquoi je fais ça ?']],[3.2,6.5,['Parce que la science','n\'est pas réservée aux autres.']],[6.5,10,['Avec de la curiosité,','de la rigueur','et peu de moyens…']],[10,13.2,['on peut apprendre,','construire,','comprendre.']],[13.2,17.1,['Rejoins-moi.','De zéro à scientifique']]];
+ L.forEach(([a,b,ls])=>{const f=fade(t,a,b,.6);ls.forEach((s,i)=>text(s,540,820+i*130-ls.length*50,i==ls.length-1&&a>13?86:78,i==ls.length-1&&a>13?'#ffd166':'#fff',f))});
+ const h=ease(t/3);g.strokeStyle='rgba(255,209,102,.7)';g.lineWidth=6;g.beginPath();g.moveTo(340,1250);g.lineTo(340+400*h,1250);g.stroke();
+}};
+function drawEp(n,t){EP[n].draw(t)}
+</script></body></html>
