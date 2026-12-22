@@ -2,6 +2,7 @@
 const vscode = require('vscode');
 const crypto = require('crypto');
 const { streamChat } = require('./api');
+const { SiteBuilder } = require('./builder');
 
 const SYSTEM = 'Tu es un assistant de programmation. Réponds dans la langue de l\'utilisateur. ' +
   'Mets toujours le code dans des blocs ``` avec le nom du langage.';
@@ -129,6 +130,8 @@ function activate(context) {
   const chat = new ChatView(context);
   const command = (name, fn) => vscode.commands.registerCommand(`knightChat.${name}`, fn);
   context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('knightChat.builder', new SiteBuilder(context),
+      { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.registerWebviewViewProvider('knightChat.view', chat,
       { webviewOptions: { retainContextWhenHidden: true } }),
     command('setApiKey', async () => {
