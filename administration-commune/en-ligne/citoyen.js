@@ -33,6 +33,7 @@ const base64 = (f) => new Promise((ok, ko) => { const l = new FileReader(); l.on
 // Le lien « Mon compte » / « Créer un compte » dans le menu, selon la connexion.
 async function compte() {
   const zone = document.getElementById("compte");
+  if (!zone) return; // le lien compte/connexion n'apparaît qu'à l'accueil
   try {
     const { citoyen } = await api("/api/compte/moi");
     zone.innerHTML = `<a href="mon-compte.html">${esc(citoyen.nom.split(" ")[0])}</a>`;
