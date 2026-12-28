@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS agents (
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
   nom           TEXT NOT NULL,
   service       TEXT NOT NULL CHECK (service IN ('etat-civil', 'population', 'admin')),
-  mot_de_passe  TEXT NOT NULL                -- empreinte scrypt, jamais le mot de passe
+  mot_de_passe  TEXT NOT NULL,               -- empreinte scrypt, jamais le mot de passe
+  principal     INTEGER NOT NULL DEFAULT 0,  -- 1 : gère les autres comptes administrateurs
+  actif         INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS sessions (

@@ -12,7 +12,7 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
-  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
+  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte", "comptes"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
@@ -107,6 +107,11 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   }
   const emailValide = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
+  function requirePrincipal(req) {
+    const a = agentConnecte(req);
+    if (!a.principal) throw new Erreur(403, "Réservé au compte principal");
+    return a;
+  }
   function agentConnecte(req) {
     const jeton = /(?:^|;\s*)session=([^;]+)/.exec(req.headers.cookie || "")?.[1];
     const a = jeton && db.prepare("SELECT a.* FROM sessions s JOIN agents a ON a.id = s.agent_id WHERE s.jeton = ? AND s.expire_le > ?").get(sha(jeton), Date.now());
@@ -235,14 +240,14 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       const e = echecs.get(cle);
       if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const a = db.prepare("SELECT * FROM agents WHERE email = ?").get(email);
-      if (!verifier(String(b.motDePasse || ""), a ? a.mot_de_passe : FAUX) || !a) {
+      if (!verifier(String(b.motDePasse || ""), a ? a.mot_de_passe : FAUX) || !a || !a.actif) {
         echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n: e.n + 1, debut: e.debut } : { n: 1, debut: Date.now() });
         throw new Erreur(401, "E-mail ou mot de passe incorrect");
       }
       echecs.delete(cle);
       const jeton = crypto.randomBytes(32).toString("base64url");
       db.prepare("INSERT INTO sessions (jeton, agent_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), a.id, Date.now() + 8 * 3600000);
-      return { agent: { nom: a.nom, service: a.service }, cookie: `session=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800` };
+      return { agent: { nom: a.nom, service: a.service, principal: !!a.principal }, cookie: `session=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800` };
     },
 
     "POST /api/agent/deconnexion": (req) => {
@@ -251,12 +256,48 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       return { ok: true, cookie: "session=; Path=/; Max-Age=0" };
     },
 
-    "GET /api/agent/identite": (req) => { const a = agentConnecte(req); return { agent: { nom: a.nom, service: a.service } }; },
+    "GET /api/agent/identite": (req) => { const a = agentConnecte(req); return { agent: { nom: a.nom, service: a.service, principal: !!a.principal } }; },
+
+    // Gestion des comptes administrateurs : réservée au compte principal (admin1).
+    "GET /api/admin/agents": (req) => {
+      requirePrincipal(req);
+      return { agents: db.prepare("SELECT id, email, nom, service, principal, actif FROM agents ORDER BY principal DESC, email").all() };
+    },
+    "POST /api/admin/agents": async (req) => {
+      requirePrincipal(req);
+      const b = await corps(req);
+      const email = texte(b.email, "e-mail").toLowerCase();
+      if (!emailValide(email)) throw new Erreur(400, "E-mail invalide");
+      const nom = texte(b.nom, "nom");
+      const service = ["etat-civil", "population", "admin"].includes(b.service) ? b.service : echec(400, "Service inconnu");
+      if (db.prepare("SELECT 1 FROM agents WHERE email = ?").get(email)) throw new Erreur(409, "Un compte existe déjà avec cet e-mail");
+      const motDePasse = crypto.randomBytes(9).toString("base64url");
+      db.prepare("INSERT INTO agents (email, nom, service, mot_de_passe) VALUES (?, ?, ?, ?)").run(email, nom, service, hacherMotDePasse(motDePasse));
+      return { email, motDePasse }; // affiché une seule fois à l'écran, jamais réenregistré en clair
+    },
+    "POST /api/admin/agents/motdepasse": async (req) => {
+      requirePrincipal(req);
+      const b = await corps(req);
+      const cible = db.prepare("SELECT * FROM agents WHERE id = ?").get(Number(b.id)) || echec(404, "Compte introuvable");
+      const motDePasse = crypto.randomBytes(9).toString("base64url");
+      db.prepare("UPDATE agents SET mot_de_passe = ? WHERE id = ?").run(hacherMotDePasse(motDePasse), cible.id);
+      db.prepare("DELETE FROM sessions WHERE agent_id = ?").run(cible.id);
+      return { email: cible.email, motDePasse };
+    },
+    "POST /api/admin/agents/actif": async (req) => {
+      const principal = requirePrincipal(req);
+      const b = await corps(req);
+      const cible = db.prepare("SELECT * FROM agents WHERE id = ?").get(Number(b.id)) || echec(404, "Compte introuvable");
+      if (cible.id === principal.id) throw new Erreur(400, "Vous ne pouvez pas désactiver le compte principal");
+      db.prepare("UPDATE agents SET actif = ? WHERE id = ?").run(b.actif ? 1 : 0, cible.id);
+      if (!b.actif) db.prepare("DELETE FROM sessions WHERE agent_id = ?").run(cible.id);
+      return { ok: true };
+    },
 
     "GET /api/agent/demandes": (req) => {
       const a = agentConnecte(req);
       return {
-        agent: { nom: a.nom, service: a.service },
+        agent: { nom: a.nom, service: a.service, principal: !!a.principal },
         demandes: db.prepare("SELECT ref, document, nom, statut, date_limite, paye_le, creee_le FROM demandes WHERE ? IN (service, 'admin') ORDER BY creee_le DESC").all(a.service)
       };
     },

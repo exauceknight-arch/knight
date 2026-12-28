@@ -62,6 +62,14 @@ Facultatif : un citoyen peut créer un compte (« Créer un compte » dans le me
 retrouver ses demandes sans ressaisir son numéro de suivi. Une demande reste aussi
 possible sans compte, comme avant.
 
+## Compte principal et gestion des comptes
+
+Le premier compte créé par `npm run equipe` (`admin1@...`) est le **compte principal** :
+lui seul voit l'onglet « Comptes » dans l'espace agents, où il peut créer un nouveau
+compte, réinitialiser le mot de passe d'un autre compte ou le désactiver. Les mots de
+passe générés ne s'affichent qu'une seule fois, à l'écran, et ne sont jamais écrits
+dans un fichier du dépôt.
+
 ## Comptes de l'équipe
 
 `npm run equipe` crée 10 comptes administrateurs (`admin1@equipe.local` à
