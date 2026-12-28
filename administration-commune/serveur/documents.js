@@ -44,10 +44,22 @@ const DOCUMENTS = {
     titre: "Attestation de bonne vie et mœurs", service: "population", tarif: 10000, delai: [3, 10],
     pieces: ["Pièce d'identité", "Attestation du chef de quartier", "Photo passeport récente"],
     champs: [
-      { id: "personne", label: "Nom complet", requis: true },
+      { id: "personne", label: "Nom complet", requis: true }, sexe,
       { id: "date_naissance", label: "Date de naissance", type: "date", requis: true },
       { id: "lieu_naissance", label: "Lieu de naissance", requis: true },
-      { id: "adresse", label: "Adresse", requis: true },
+      { id: "pere", label: "Nom complet du père" },
+      { id: "mere", label: "Nom complet de la mère", requis: true },
+      { id: "nationalite", label: "Nationalité", requis: true },
+      { id: "avenue", label: "Résidence : avenue", requis: true },
+      { id: "numero", label: "Résidence : numéro" },
+      { id: "quartier", label: "Résidence : quartier", requis: true },
+      { id: "commune_residence", label: "Résidence : commune", requis: true },
+      // Mentions vérifiées par le service : jamais remplies d'office.
+      { id: "cond_5ans", label: "Condamnation à plus de 5 ans (20 dernières années), ou « néant »", requis: true, agent: true },
+      { id: "cond_3ans", label: "Condamnation à plus de 3 ans (20 dernières années), ou « néant »", requis: true, agent: true },
+      { id: "cond_15j_5ans", label: "Plus de 15 jours ou amende de plus d'un franc (5 dernières années), ou « néant »", requis: true, agent: true },
+      { id: "cond_15j_1an", label: "Plus de 15 jours ou amende d'un franc au plus (depuis l'année précédente), ou « néant »", requis: true, agent: true },
+      { id: "expulsion", label: "Mesure d'expulsion, ou « néant »", requis: true, agent: true },
       { id: "verification", label: "Référence de la vérification du service", requis: true, agent: true }
     ]
   }

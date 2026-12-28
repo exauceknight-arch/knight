@@ -81,12 +81,15 @@ function document(acte, { specimen = true, armoiries = null } = {}) {
   }
   ecrire(56, 755, acte.service, 10);
   c.push("1 w 56 746 m 539 746 l S");
-  ecrire(56, 705, acte.titre.toUpperCase(), 17, true);
+  ecrire(56, 705, acte.titre.toUpperCase(), acte.titre.length > 40 ? 13 : 17, true);
   ecrire(56, 686, `Référence : ${acte.ref}`, 10);
 
   let y = 650;
   // Document rédigé en phrases (modèle de la commune) ou liste des informations.
-  if (acte.texte) for (const l of lignes(acte.texte, 12, 483)) { ecrire(56, y, l, 12); y -= 20; }
+  for (const paragraphe of acte.texte ? acte.texte.split("\n") : []) {
+    for (const l of lignes(paragraphe, 11, 483)) { ecrire(56, y, l, 11); y -= 18; }
+    y -= 8;
+  }
   for (const [libelle, valeur] of acte.texte ? [] : acte.lignes) {
     ecrire(56, y, libelle, 9);
     for (const l of lignes(valeur || "—", 12, 483)) { y -= 16; ecrire(56, y, l, 12, true); }

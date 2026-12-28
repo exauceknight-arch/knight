@@ -32,10 +32,28 @@ function dateEnToutesLettres(iso) {
   return `le ${ordinal(j)} jour du mois de ${MOIS[m - 1]} l'an ${enLettres(a)}`;
 }
 
-function attestationNaissance(i, { commune, bourgmestre }) {
-  const f = i.sexe === "Féminin";
-  const vide = "……………………";
-  return `Je soussigné(e), ${bourgmestre || vide}, Bourgmestre de la ${commune}, atteste par la présente qu'il ressort des documents en ma possession que ${f ? "la nommée" : "le nommé"} ${i.personne}, ${f ? "fille" : "fils"} de ${i.pere || vide} et de ${i.mere}, de nationalité ${i.nationalite}, résidant sur l'avenue ${i.avenue} n° ${i.numero || "……"}, quartier ${i.quartier}, dans la commune de ${i.commune_residence}, est effectivement ${f ? "née" : "né"} à ${i.lieu_naissance}, ${dateEnToutesLettres(i.date_naissance)}.`;
+const VIDE = "……………………";
+
+// Filiation et résidence, communes aux deux modèles.
+function identite(i) {
+  return `${i.sexe === "Féminin" ? "fille" : "fils"} de ${i.pere || VIDE} et de ${i.mere}, de nationalité ${i.nationalite}, résidant sur l'avenue ${i.avenue} n° ${i.numero || "……"}, quartier ${i.quartier}, dans la commune de ${i.commune_residence}, ville-province de Kinshasa`;
 }
 
-module.exports = { attestationNaissance, dateEnToutesLettres };
+function attestationNaissance(i, { commune, bourgmestre }) {
+  const f = i.sexe === "Féminin";
+  return `Je soussigné(e), ${bourgmestre || VIDE}, Bourgmestre de la ${commune}, atteste par la présente qu'il ressort des documents en ma possession que ${f ? "la nommée" : "le nommé"} ${i.personne}, ${identite(i)}, est effectivement ${f ? "née" : "né"} à ${i.lieu_naissance}, ${dateEnToutesLettres(i.date_naissance)}.`;
+}
+
+function certificatBonneVie(i, { commune, bourgmestre }) {
+  const date = i.date_naissance.split("-").reverse().join("/");
+  return [
+    `Je soussigné(e), ${bourgmestre || VIDE}, Bourgmestre et officier de la ${commune}, certifie que ${i.personne}, ${i.sexe === "Féminin" ? "née" : "né"} à ${i.lieu_naissance}, le ${date}, ${identite(i)}, est de bonne conduite, vie et mœurs et que son attitude civique n'a donné lieu à aucun reproche.`,
+    `Condamnation à plus de 5 ans de servitude pénale encourue en RDC pendant les 20 années précédentes : ${i.cond_5ans}`,
+    `Condamnation à plus de 3 ans de servitude pénale encourue en RDC pendant les 20 années précédentes : ${i.cond_3ans}`,
+    `Condamnation à plus de 15 jours de servitude pénale ou une amende supérieure à un franc congolais encourue pendant les 5 années précédentes : ${i.cond_15j_5ans}`,
+    `Condamnation à plus de 15 jours de servitude pénale ou une amende ne dépassant pas un franc congolais encourue en RDC depuis l'année précédente : ${i.cond_15j_1an}`,
+    `Mention éventuelle d'une mesure d'expulsion : ${i.expulsion}`
+  ].join("\n");
+}
+
+module.exports = { attestationNaissance, certificatBonneVie, dateEnToutesLettres };

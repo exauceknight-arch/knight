@@ -64,3 +64,16 @@ test("dates écrites en toutes lettres", () => {
   assert.equal(dateEnToutesLettres("1971-03-25"), "le vingt-cinquième jour du mois de mars l'an mille neuf cent soixante et onze");
   assert.equal(dateEnToutesLettres("2000-02-29"), "le vingt-neuvième jour du mois de février l'an deux mille");
 });
+
+test("certificat de bonne vie : les mentions judiciaires viennent de l'agent", async () => {
+  const infos = { ...informations };
+  const d = (await api("/api/demandes", { document: "bonne-vie", nom: "Y", telephone: "0830000000", informations: { ...infos, cond_5ans: "néant" } })).data;
+  const agent = await connexion("pop@test");
+  const statut = (s, informations) => api("/api/agent/statut", { ref: d.ref, statut: s, informations }, agent);
+  const fiche = (await api(`/api/agent/demande?ref=${d.ref}`, null, agent)).data;
+  assert.equal(fiche.informations.cond_5ans, undefined, "le citoyen ne peut pas remplir une mention judiciaire");
+  await statut("en_cours");
+  assert.equal((await statut("prete", infos)).code, 400);
+  const mentions = { cond_5ans: "néant", cond_3ans: "néant", cond_15j_5ans: "néant", cond_15j_1an: "néant", expulsion: "néant", verification: "V-1" };
+  assert.equal((await statut("prete", { ...infos, ...mentions })).code, 200);
+});

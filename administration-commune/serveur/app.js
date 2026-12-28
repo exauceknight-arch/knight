@@ -6,7 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { hacher, verifier } = require("./db");
 const pdf = require("./pdf");
-const { attestationNaissance } = require("./modeles");
+const { attestationNaissance, certificatBonneVie } = require("./modeles");
 const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./documents");
 
 const SITE = path.join(__dirname, "..", "site");
@@ -220,6 +220,11 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
           lignes: doc.champs.map((c) => [c.label, c.type === "date" && infos[c.id] ? infos[c.id].split("-").reverse().join("/") : infos[c.id]])
         };
         if (d.document === "naissance") acte.texte = attestationNaissance(infos, { commune, bourgmestre });
+        if (d.document === "bonne-vie") {
+          acte.titre = "Certificat de bonne conduite, vie et mœurs et de civisme";
+          acte.responsable = "Le Bourgmestre";
+          acte.texte = certificatBonneVie(infos, { commune, bourgmestre });
+        }
         db.prepare("UPDATE demandes SET informations = ?, acte = ?, code = ? WHERE ref = ?").run(JSON.stringify(infos), JSON.stringify(acte), code, d.ref);
       }
       changer(d.ref, b.statut);
