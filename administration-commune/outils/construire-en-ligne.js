@@ -42,6 +42,5 @@ ecrire("citoyen.js", c);
 
 let a = lire("site/agent.js");
 a = remplacer(a, '`<li><a href="/api/agent/piece?id=${p.id}">${esc(p.nom)}</a></li>`', '`<li>${esc(p.nom)}</li>`');
-a = remplacer(a, '<p class="erreur"></p><button>Se connecter</button>', '<p class="info">Comptes de démonstration : admin1@demo.local à admin10@demo.local (les deux services), etatcivil@demo.local ou population@demo.local ; mot de passe demo-commune.</p><p class="erreur"></p><button>Se connecter</button>');
 ecrire("agent.js", a);
 console.log("en-ligne/ construit");

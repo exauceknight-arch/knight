@@ -61,7 +61,8 @@ Il affiche le titre, la commune, le service et la référence du document.
 `npm run equipe` crée 10 comptes administrateurs (`admin1@equipe.local` à
 `admin10@equipe.local`) et affiche leurs mots de passe. Un administrateur voit les
 demandes des deux services. Dans la version en ligne, les comptes sont
-`admin1@demo.local` à `admin10@demo.local`, mot de passe `demo-commune`.
+`admin1@demo.local` à `admin10@demo.local` ; leurs mots de passe sont remis à l'équipe en
+privé et ne sont ni affichés ni écrits dans le dépôt.
 
 ## Version en ligne (GitHub Pages)
 

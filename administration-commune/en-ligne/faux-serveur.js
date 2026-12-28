@@ -4,12 +4,22 @@
 (() => {
   const CLE = "admin-commune-demo";
   const COMMUNE = "Commune de démonstration";
-  const AGENTS = {
-    "etatcivil@demo.local": { nom: "Agent état civil (démo)", service: "etat-civil" },
-    "population@demo.local": { nom: "Agent population (démo)", service: "population" }
+  // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
+  // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
+  const EMPREINTES = {
+    "admin1@demo.local": "30a756d24992bdc68e863ef1dd6dab87262827107665f2eb6ac84ff1d0edc1bf",
+    "admin2@demo.local": "0580206e2001656e1a6fe642981b44651a6167c2838bace928851c39cd113b5e",
+    "admin3@demo.local": "e812222b0b56ca154a492593bf37b4da4b6feee2bc674a91abeaf5a4d6daccdd",
+    "admin4@demo.local": "aaad676e0ea240e7858b8ce3b852a56870c59a231b20270e6ddd3f6bc1d0ec55",
+    "admin5@demo.local": "378e369d447e75bb0c7129494081b3effa603b0927e990c5e5c0b9f429093752",
+    "admin6@demo.local": "619fea3e1211fcb54612ba44d50b2c8f46f13c52ccb386ed2192b428305bd2a8",
+    "admin7@demo.local": "d587141aa522eaefa2f25128b2336bced15f0ed400f062c759654a11a46c3f23",
+    "admin8@demo.local": "e4719c8e206161e9af022037383fc85636b3bfa7584ccd8e9e3971e4f544d3d8",
+    "admin9@demo.local": "45ef1f170ede9c49a04e8e703f770bb784d5a46b6aca3cfd63440c41d930031b",
+    "admin10@demo.local": "a30ebc98650b0d880311822545ad18651eae30267b6d5b5153a542753d4c6ba8"
   };
-  // Dix comptes pour l'équipe : ils voient les deux services.
-  for (let n = 1; n <= 10; n++) AGENTS[`admin${n}@demo.local`] = { nom: `Administrateur ${n}`, service: "admin" };
+  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e, n) => [e, { nom: `Administrateur ${n + 1}`, service: "admin" }]));
+  const sha256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
   const lire = () => JSON.parse(localStorage.getItem(CLE) || "[]");
   const ecrire = (l) => localStorage.setItem(CLE, JSON.stringify(l));
   const hexa = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -65,7 +75,7 @@
       return { ...a, date: a.delivre_at, paragraphes: a.texte ? a.texte.split("\n") : a.lignes.map(([x, v]) => `${x} : ${v || "—"}`) };
     }
     if (chemin === "/api/agent/connexion") {
-      if (!AGENTS[b.email] || b.motDePasse !== "demo-commune") echec(401, "E-mail ou mot de passe incorrect");
+      if (!AGENTS[b.email] || b.empreinte !== EMPREINTES[b.email]) echec(401, "E-mail ou mot de passe incorrect");
       sessionStorage.setItem(CLE, b.email);
       return { agent: AGENTS[b.email] };
     }
@@ -97,7 +107,11 @@
   window.fetch = async (adresse, options = {}) => {
     const u = new URL(adresse, "http://local");
     let statut = 200, data;
-    try { data = traiter(u.pathname, u.searchParams, options.body ? JSON.parse(options.body) : {}); }
+    try {
+      const corps = options.body ? JSON.parse(options.body) : {};
+      if (u.pathname === "/api/agent/connexion") corps.empreinte = await sha256(String(corps.motDePasse));
+      data = traiter(u.pathname, u.searchParams, corps);
+    }
     catch (e) { statut = e.code || 500; data = { erreur: e.message }; }
     return new Response(JSON.stringify(data), { status: statut, headers: { "content-type": "application/json" } });
   };
