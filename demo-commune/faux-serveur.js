@@ -8,14 +8,17 @@
     "etatcivil@demo.local": { nom: "Agent état civil (démo)", service: "etat-civil" },
     "population@demo.local": { nom: "Agent population (démo)", service: "population" }
   };
+  // Dix comptes pour l'équipe : ils voient les deux services.
+  for (let n = 1; n <= 10; n++) AGENTS[`admin${n}@demo.local`] = { nom: `Administrateur ${n}`, service: "admin" };
   const lire = () => JSON.parse(localStorage.getItem(CLE) || "[]");
   const ecrire = (l) => localStorage.setItem(CLE, JSON.stringify(l));
   const hexa = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   const chiffres = (s) => String(s || "").replace(/\D/g, "").slice(-9);
   const echec = (code, message) => { throw Object.assign(new Error(message), { code }); };
-  const noter = (d, statut, message = "") => d.historique.push({ statut, message, date: Date.now() });
+  const noter = (d, statut, message = "", auteur) => d.historique.push({ statut, message, date: Date.now(), agent: auteur });
+  const voit = (d) => [d.service, "admin"].includes(agent().service);
   const agent = () => AGENTS[sessionStorage.getItem(CLE)] || echec(401, "Connexion requise");
-  const duService = (l, ref) => l.find((d) => d.ref === ref && d.service === agent().service) || echec(404, "Demande introuvable");
+  const duService = (l, ref) => l.find((d) => d.ref === ref && voit(d)) || echec(404, "Demande introuvable");
   const aMoi = (l, b) => l.find((d) => d.ref === String(b.ref).trim().toUpperCase() && chiffres(d.telephone) === chiffres(b.telephone)) || echec(404, "Demande introuvable");
   const champs = (doc, source, parAgent) => Object.fromEntries(doc.champs.filter((c) => parAgent || !c.agent).map((c) => {
     const v = String((source || {})[c.id] || "").trim().slice(0, 200);
@@ -67,7 +70,7 @@
       return { agent: AGENTS[b.email] };
     }
     if (chemin === "/api/agent/deconnexion") { sessionStorage.removeItem(CLE); return { ok: true }; }
-    if (chemin === "/api/agent/demandes") return { agent: agent(), demandes: l.filter((d) => d.service === agent().service) };
+    if (chemin === "/api/agent/demandes") return { agent: agent(), demandes: l.filter(voit) };
     if (chemin === "/api/agent/demande") return vueAgent(duService(l, q.get("ref")));
     if (chemin === "/api/agent/statut") {
       const d = duService(l, b.ref), doc = DOCUMENTS[d.document];
@@ -85,7 +88,7 @@
         Object.assign(d, { informations: i, acte });
       }
       d.statut = b.statut;
-      noter(d, b.statut, message);
+      noter(d, b.statut, message, agent().nom);
       return fin(vueAgent(d));
     }
     echec(404, "Page introuvable");

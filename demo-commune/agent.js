@@ -16,7 +16,7 @@ function connexion() {
   vue.innerHTML = `<form id="f" class="carte"><h1>Connexion</h1>
     <label>E-mail <input name="email" type="email" required></label>
     <label>Mot de passe <input name="motDePasse" type="password" required></label>
-    <p class="info">Comptes de démonstration : etatcivil@demo.local ou population@demo.local, mot de passe demo-commune.</p><p class="erreur"></p><button>Se connecter</button></form>`;
+    <p class="info">Comptes de démonstration : admin1@demo.local à admin10@demo.local (les deux services), etatcivil@demo.local ou population@demo.local ; mot de passe demo-commune.</p><p class="erreur"></p><button>Se connecter</button></form>`;
   document.getElementById("f").onsubmit = async (e) => {
     e.preventDefault();
     try { await api("/api/agent/connexion", Object.fromEntries(new FormData(e.target))); await liste(); }
@@ -29,9 +29,9 @@ const enRetard = (d) => ["recue", "en_cours"].includes(d.statut) && d.date_limit
 async function liste() {
   let r;
   try { r = await api("/api/agent/demandes"); } catch (e) { if (e.code === 401) return connexion(); throw e; }
-  document.getElementById("titre").textContent = `${cat.services[r.agent.service].titre} — ${r.agent.nom}`;
+  document.getElementById("titre").textContent = `${cat.services[r.agent.service]?.titre || "Administration (les deux services)"} — ${r.agent.nom}`;
   document.getElementById("sortir").hidden = false;
-  vue.innerHTML = `<h1>Demandes du service</h1>
+  vue.innerHTML = `<h1>Demandes</h1>
     <div class="carte tableau">${r.demandes.length ? `<table><tr><th>N°</th><th>Document</th><th>Demandeur</th><th>Limite</th><th>Statut</th></tr>
     ${r.demandes.map((d) => `<tr><td><button data-ref="${esc(d.ref)}">${esc(d.ref)}</button></td><td>${esc(cat.documents[d.document].titre)}</td>
       <td>${esc(d.nom)}</td><td>${jour(d.date_limite)}${enRetard(d) ? ' <span class="statut retard">retard</span>' : ""}</td>
@@ -48,7 +48,7 @@ function detail(d) {
     <p>Demandeur : ${esc(d.nom)} — ${esc(d.telephone)}</p>
     <h3>Pièces reçues</h3>${d.pieces.length ? `<ul>${d.pieces.map((p) => `<li>${esc(p.nom)}</li>`).join("")}</ul>` : "<p>Aucune.</p>"}
     <h3>Informations à vérifier</h3><form id="infos">${doc.champs.map(saisie).join("")}</form>
-    <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])} ${esc(h.message)}</li>`).join("")}</ul>
+    <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])} ${esc(h.message)}${h.agent ? ` — ${esc(h.agent)}` : ""}</li>`).join("")}</ul>
     ${t.length ? `<h3>Décision</h3>
       ${t.includes("a_completer") ? `<p>Pièces manquantes :</p>${doc.pieces.map((p) => `<label class="case"><input type="checkbox" name="manque" value="${esc(p)}">${esc(p)}</label>`).join("")}` : ""}
       <label>Message au citoyen <textarea id="message"></textarea></label><p class="erreur"></p>
