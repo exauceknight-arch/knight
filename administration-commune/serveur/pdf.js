@@ -63,6 +63,7 @@ function document(acte, { specimen = true } = {}) {
 
   // En-tête : barre bleu, jaune, rouge et nom de la ville, puis commune et service.
   [["0 0.5 1", 796], ["0.97 0.84 0.09", 778], ["0.81 0.06 0.13", 760]].forEach(([couleur, y]) => c.push(`q ${couleur} rg 56 ${y} 3 18 re f Q`));
+  ecrire(68, 808, "RÉPUBLIQUE DÉMOCRATIQUE DU CONGO", 10, true);
   ecrire(68, 794, "VILLE", 15, true);
   ecrire(68, 776, "DE KINSHASA", 15, true);
   ecrire(56, 738, acte.commune, 11, true);
