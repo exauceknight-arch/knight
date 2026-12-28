@@ -3,6 +3,8 @@
 "use strict";
 (() => {
   const CLE = "admin-commune-demo";
+  const CLE_CITOYENS = "admin-commune-demo-citoyens";
+  const CLE_CITOYEN_CONNECTE = "admin-commune-demo-citoyen";
   const COMMUNE = "Commune de démonstration";
   // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
   // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
@@ -38,6 +40,15 @@
   const vueCitoyen = (d) => ({ ref: d.ref, document: d.document, service: d.service, statut: d.statut, date_limite: d.date_limite,
     paye: !!d.paye_le, code: d.paye_le ? d.acte.code : null, pieces: d.pieces.length, historique: d.historique });
   const vueAgent = (d) => ({ ...d, acte: undefined, transitions: TRANSITIONS[d.statut] });
+  const lireCitoyens = () => JSON.parse(localStorage.getItem(CLE_CITOYENS) || "[]");
+  const ecrireCitoyens = (c) => localStorage.setItem(CLE_CITOYENS, JSON.stringify(c));
+  const emailValide = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+  const citoyenConnecte = () => {
+    const email = sessionStorage.getItem(CLE_CITOYEN_CONNECTE);
+    const c = email && lireCitoyens().find((x) => x.email === email);
+    if (!c) echec(401, "Connexion requise");
+    return c;
+  };
 
   function traiter(chemin, q, b) {
     const l = lire();
@@ -48,7 +59,9 @@
       if (!String(b.nom || "").trim() || chiffres(b.telephone).length < 9) echec(400, "Indiquez votre nom et un numéro de téléphone valide");
       const limite = new Date();
       for (let n = doc.delai[1]; n > 0;) { limite.setDate(limite.getDate() + 1); if (limite.getDay() % 6) n--; }
-      const d = { ref: `AC-${hexa(4)}`, document: b.document, service: doc.service, nom: b.nom, telephone: b.telephone,
+      let citoyenEmail = null;
+      try { citoyenEmail = citoyenConnecte().email; } catch { /* demande possible sans compte */ }
+      const d = { ref: `AC-${hexa(4)}`, document: b.document, service: doc.service, nom: b.nom, telephone: b.telephone, citoyenEmail,
         informations: champs(doc, b.informations), statut: "recue", date_limite: limite.getTime(), pieces: [], historique: [], creee_le: Date.now() };
       noter(d, "recue");
       l.unshift(d);
@@ -68,6 +81,32 @@
       d.paye_le = Date.now();
       noter(d, "prete", "Paiement reçu (simulation)");
       return fin(vueCitoyen(d));
+    }
+    if (chemin === "/api/compte/inscription") {
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!emailValide(email)) echec(400, "E-mail invalide");
+      if (!String(b.nom || "").trim()) echec(400, "Indiquez votre nom");
+      if (chiffres(b.telephone).length < 9) echec(400, "Numéro de téléphone invalide");
+      if (!b.motDePasse || String(b.motDePasse).length < 8) echec(400, "Mot de passe : 8 caractères au minimum");
+      const citoyens = lireCitoyens();
+      if (citoyens.some((c) => c.email === email)) echec(409, "Un compte existe déjà avec cet e-mail");
+      citoyens.push({ email, nom: b.nom, telephone: b.telephone, empreinte: b.empreinteCitoyen });
+      ecrireCitoyens(citoyens);
+      sessionStorage.setItem(CLE_CITOYEN_CONNECTE, email);
+      return { citoyen: { nom: b.nom, email, telephone: b.telephone } };
+    }
+    if (chemin === "/api/compte/connexion") {
+      const email = String(b.email || "").trim().toLowerCase();
+      const c = lireCitoyens().find((x) => x.email === email);
+      if (!c || c.empreinte !== b.empreinteCitoyen) echec(401, "E-mail ou mot de passe incorrect");
+      sessionStorage.setItem(CLE_CITOYEN_CONNECTE, email);
+      return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone } };
+    }
+    if (chemin === "/api/compte/deconnexion") { sessionStorage.removeItem(CLE_CITOYEN_CONNECTE); return { ok: true }; }
+    if (chemin === "/api/compte/moi") { const c = citoyenConnecte(); return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone } }; }
+    if (chemin === "/api/compte/demandes") {
+      const c = citoyenConnecte();
+      return { demandes: l.filter((d) => d.citoyenEmail === c.email).map((d) => ({ ref: d.ref, document: d.document, statut: d.statut, date_limite: d.date_limite, paye_le: d.paye_le || null, creee_le: d.creee_le })) };
     }
     if (chemin === "/api/verifier") {
       const d = l.find((x) => x.paye_le && x.acte.code === String(b.code).trim().toUpperCase()) || echec(404, "Aucun document de ce navigateur ne correspond à ce code");
@@ -111,6 +150,7 @@
     try {
       const corps = options.body ? JSON.parse(options.body) : {};
       if (u.pathname === "/api/agent/connexion") corps.empreinte = await sha256(String(corps.motDePasse));
+      if (["/api/compte/inscription", "/api/compte/connexion"].includes(u.pathname) && corps.motDePasse) corps.empreinteCitoyen = await sha256(String(corps.motDePasse));
       data = traiter(u.pathname, u.searchParams, corps);
     }
     catch (e) { statut = e.code || 500; data = { erreur: e.message }; }
