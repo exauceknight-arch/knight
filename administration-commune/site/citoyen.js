@@ -3,7 +3,9 @@ const vue = document.getElementById("vue");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const jour = (ms) => new Date(ms).toLocaleDateString("fr-FR");
 const form = (id) => Object.fromEntries(new FormData(document.getElementById(id)));
-let cat, acces = null; // accès à la demande en cours : { ref, telephone }
+let cat;
+// Accès à la demande en cours : { ref, telephone }, gardé d'une page à l'autre.
+let acces = JSON.parse(sessionStorage.getItem("acces") || "null");
 
 async function api(chemin, data) {
   const r = await fetch(chemin, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -30,18 +32,35 @@ const base64 = (f) => new Promise((ok, ko) => { const l = new FileReader(); l.on
 function accueil() {
   vue.innerHTML = `<section class="une"><h1>Vos documents sans vous déplacer</h1>
     <p>Demandez, suivez, payez et recevez votre document en PDF.</p>
-    <a class="bouton" href="#demande">Faire une demande</a></section>
+    <a class="bouton" href="#services">Faire une demande</a></section>
+    <h2>Ce que nous faisons</h2>
+    <div class="carte"><p><strong>Administration commune</strong> permet au citoyen de demander un document à sa commune
+      sans s'y rendre. Le service de l'état civil traite les attestations de naissance et les actes de décès.
+      Le service de la population traite les attestations de bonne vie et mœurs.</p>
+    <p>La commune signale si le document est <strong>prêt</strong> ou <strong>à compléter</strong>. Vous connaissez le délai,
+      le service responsable et les pièces à fournir. Le paiement se fait en ligne et le document est reçu en PDF.</p></div>
+    <h2>Comment ça marche</h2>
     <ol class="etapes"><li>Demande en ligne</li><li>Traitement par la commune</li><li>Paiement</li><li>Document en PDF</li></ol>
-    <h2>Nos services en ligne</h2><div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
+    <h2 id="services">Nos services en ligne</h2><div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
       <h3>${esc(d.titre)}</h3><p>${esc(cat.services[d.service].titre)}<br>${d.tarif} FC · ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
-      <a href="#demande/${id}">Demander</a></div>`).join("")}</div>`;
+      <a class="bouton" href="${id}.html">Demander</a></div>`).join("")}</div>`;
+  vue.querySelector(".une .bouton").onclick = (e) => { e.preventDefault(); document.getElementById("services").scrollIntoView({ behavior: "smooth" }); };
+}
+
+// Page de remerciement, affichée sur la page de la demande après l'envoi.
+function merci(d) {
+  vue.innerHTML = `<div class="carte merci"><h1>Merci, votre demande est envoyée</h1>
+    <p>${esc(cat.documents[d.document].titre)}</p>
+    <p>Votre numéro de suivi : <strong>${esc(d.ref)}</strong><br>Notez-le, il sert à suivre votre demande.</p>
+    <p>Réponse attendue au plus tard le ${jour(d.date_limite)}.</p>
+    <p><a class="bouton" href="suivi.html">Suivre ma demande et envoyer mes pièces</a></p></div>`;
+  scrollTo(0, 0);
 }
 
 function demande(choix) {
   const d = cat.documents[choix];
-  vue.innerHTML = `<h1>Faire une demande</h1>
-    <label>Document <select id="doc"><option value="">Choisir…</option>${Object.entries(cat.documents).map(([id, x]) =>
-      `<option value="${id}" ${id === choix ? "selected" : ""}>${esc(x.titre)}</option>`).join("")}</select></label>
+  vue.innerHTML = `<h1>${esc(d.titre)}</h1>
+    <p>${d.tarif} FC · réponse sous ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
     ${d ? `<div class="carte"><p class="info">Traité par le ${esc(cat.services[d.service].titre.toLowerCase())}.
       Pièces à préparer (à envoyer après la demande) : ${d.pieces.map(esc).join(" ; ")}.</p>
       <form id="infos">${d.champs.filter((c) => !c.agent).map(champ).join("")}</form>
@@ -54,13 +73,13 @@ function demande(choix) {
     document.getElementById("infos").oninput = dessiner;
     dessiner();
   }
-  document.getElementById("doc").onchange = (e) => { location.hash = `demande/${e.target.value}`; };
   if (d) envoyer("f", async () => {
     if (!document.getElementById("infos").reportValidity()) return;
     const f = form("f");
     const r = await api("/api/demandes", { document: choix, ...f, informations: form("infos") });
     acces = { ref: r.ref, telephone: f.telephone };
-    location.hash = "suivi";
+    sessionStorage.setItem("acces", JSON.stringify(acces)); // repris sur la page de suivi
+    merci(r);
   });
 }
 
@@ -96,7 +115,7 @@ async function suivi() {
     <form id="f" class="carte"><label>Numéro de suivi <input name="ref" required value="${esc(acces?.ref)}" placeholder="AC-…"></label>
       <label>Téléphone <input name="telephone" type="tel" required value="${esc(acces?.telephone)}"></label>
       <p class="erreur"></p><button>Voir</button></form><div id="resultat"></div>`;
-  envoyer("f", async () => { const f = form("f"); montrer(await api("/api/suivi", f)); acces = f; });
+  envoyer("f", async () => { const f = form("f"); montrer(await api("/api/suivi", f)); acces = f; sessionStorage.setItem("acces", JSON.stringify(f)); });
   if (acces) montrer(await api("/api/suivi", acces));
 }
 
@@ -149,8 +168,12 @@ function verifier(code = "") {
   if (code) chercher().catch((e) => { document.querySelector("#f .erreur").textContent = e.message; });
 }
 
-function router() {
-  const [nom, choix] = location.hash.slice(1).split("/");
-  ({ demande: () => demande(choix), suivi, verifier: () => verifier(choix) }[nom] || accueil)();
+// Chaque page HTML indique ce qu'elle affiche (data-page).
+function afficher() {
+  const page = document.body.dataset.page;
+  if (page === "suivi") suivi();
+  else if (page === "verifier") verifier(new URLSearchParams(location.search).get("code") || "");
+  else if (Object.hasOwn(cat.documents, page)) demande(page);
+  else accueil();
 }
-api("/api/catalogue").then((c) => { cat = c; document.getElementById("commune").textContent = c.commune; addEventListener("hashchange", router); router(); });
+api("/api/catalogue").then((c) => { cat = c; document.getElementById("commune").textContent = c.commune; afficher(); });

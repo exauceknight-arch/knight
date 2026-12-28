@@ -11,7 +11,8 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
-  "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"], "/style.css": ["style.css", "text/css"],
+  "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
+  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
@@ -149,7 +150,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (!d.paye_le) throw new Erreur(402, "Paiement requis");
       if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", "Document téléchargé"); }
       const acte = JSON.parse(d.acte);
-      return { binaire: pdf.document(acte, { lien: `${urlPublique}/#verifier/${acte.code}` }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+      return { binaire: pdf.document(acte, { lien: `${urlPublique}/verifier.html?code=${acte.code}` }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
     },
 
     "POST /api/verifier": async (req) => {
