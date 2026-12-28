@@ -20,6 +20,11 @@ const DOCUMENTS = {
       { id: "lieu_naissance", label: "Lieu de naissance", requis: true },
       { id: "pere", label: "Nom complet du père" },
       { id: "mere", label: "Nom complet de la mère", requis: true },
+      { id: "nationalite", label: "Nationalité", requis: true },
+      { id: "avenue", label: "Résidence : avenue", requis: true },
+      { id: "numero", label: "Résidence : numéro" },
+      { id: "quartier", label: "Résidence : quartier", requis: true },
+      { id: "commune_residence", label: "Résidence : commune", requis: true },
       { id: "registre", label: "Référence au registre", requis: true, agent: true }
     ]
   },

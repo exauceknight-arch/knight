@@ -6,6 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { hacher, verifier } = require("./db");
 const pdf = require("./pdf");
+const { attestationNaissance } = require("./modeles");
 const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./documents");
 
 const SITE = path.join(__dirname, "..", "site");
@@ -58,7 +59,7 @@ function corps(req) {
   });
 }
 
-function creerServeur(db, { commune = "Commune de démonstration" } = {}) {
+function creerServeur(db, { commune = "Commune de démonstration", bourgmestre = "" } = {}) {
   const echecs = new Map();
   const trouver = (ref) => db.prepare("SELECT * FROM demandes WHERE ref = ?").get(String(ref || "").trim().toUpperCase());
   const historique = (ref, statut, message = "", agent = null) =>
@@ -218,6 +219,7 @@ function creerServeur(db, { commune = "Commune de démonstration" } = {}) {
           service: SERVICES[d.service].titre, responsable: SERVICES[d.service].responsable,
           lignes: doc.champs.map((c) => [c.label, c.type === "date" && infos[c.id] ? infos[c.id].split("-").reverse().join("/") : infos[c.id]])
         };
+        if (d.document === "naissance") acte.texte = attestationNaissance(infos, { commune, bourgmestre });
         db.prepare("UPDATE demandes SET informations = ?, acte = ?, code = ? WHERE ref = ?").run(JSON.stringify(infos), JSON.stringify(acte), code, d.ref);
       }
       changer(d.ref, b.statut);

@@ -3,6 +3,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { ouvrir, creerAgent } = require("../serveur/db");
 const { creerServeur } = require("../serveur/app");
+const { dateEnToutesLettres } = require("../serveur/modeles");
 
 let serveur, base;
 before(async () => {
@@ -21,7 +22,7 @@ async function api(chemin, data, cookie) {
   return { code: r.status, cookie: r.headers.get("set-cookie")?.split(";")[0], data: pdf ? Buffer.from(await r.arrayBuffer()) : await r.json() };
 }
 const connexion = async (email) => (await api("/api/agent/connexion", { email, motDePasse: "motdepasse-test" })).cookie;
-const informations = { personne: "Personne Exemple", sexe: "Féminin", date_naissance: "2001-02-03", lieu_naissance: "Ville", mere: "Mère Exemple" };
+const informations = { personne: "Personne Exemple", sexe: "Féminin", date_naissance: "2001-02-03", lieu_naissance: "Ville", mere: "Mère Exemple", nationalite: "congolaise", avenue: "Exemple", quartier: "Exemple", commune_residence: "Exemple" };
 
 test("parcours complet : demande, pièces manquantes, prêt, paiement, PDF, vérification", async () => {
   const d = (await api("/api/demandes", { document: "naissance", nom: "Demandeur", telephone: "0810000000", informations })).data;
@@ -54,4 +55,12 @@ test("séparation des services et protections", async () => {
   assert.equal((await api("/api/suivi", { ref: d.ref, telephone: "0899999999" })).code, 404);
   const faux = await api("/api/pieces", { ref: d.ref, telephone: "0820000000", nom: "x.exe", contenu: Buffer.from("MZ").toString("base64") });
   assert.equal(faux.code, 400);
+});
+
+test("dates écrites en toutes lettres", () => {
+  assert.equal(dateEnToutesLettres("2006-12-04"), "le quatrième jour du mois de décembre l'an deux mille six");
+  assert.equal(dateEnToutesLettres("1999-05-01"), "le premier jour du mois de mai l'an mille neuf cent quatre-vingt-dix-neuf");
+  assert.equal(dateEnToutesLettres("1980-01-21"), "le vingt et unième jour du mois de janvier l'an mille neuf cent quatre-vingts");
+  assert.equal(dateEnToutesLettres("1971-03-25"), "le vingt-cinquième jour du mois de mars l'an mille neuf cent soixante et onze");
+  assert.equal(dateEnToutesLettres("2000-02-29"), "le vingt-neuvième jour du mois de février l'an deux mille");
 });

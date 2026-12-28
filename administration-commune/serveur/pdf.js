@@ -85,16 +85,20 @@ function document(acte, { specimen = true, armoiries = null } = {}) {
   ecrire(56, 686, `Référence : ${acte.ref}`, 10);
 
   let y = 650;
-  for (const [libelle, valeur] of acte.lignes) {
+  // Document rédigé en phrases (modèle de la commune) ou liste des informations.
+  if (acte.texte) for (const l of lignes(acte.texte, 12, 483)) { ecrire(56, y, l, 12); y -= 20; }
+  for (const [libelle, valeur] of acte.texte ? [] : acte.lignes) {
     ecrire(56, y, libelle, 9);
     for (const l of lignes(valeur || "—", 12, 483)) { y -= 16; ecrire(56, y, l, 12, true); }
     y -= 22;
   }
 
   const date = new Date(acte.delivre_at).toLocaleDateString("fr-FR");
-  ecrire(320, 170, `Fait le ${date}`, 11);
-  ecrire(320, 152, acte.responsable, 11, true);
-  ecrire(320, 136, `Validé par : ${acte.signataire}`, 10);
+  ecrire(320, 172, `Fait à ${acte.commune.replace(/^Commune de /, "")}, le ${date}`, 11);
+  ecrire(320, 156, acte.responsable, 11, true);
+  ecrire(320, 138, "Signature et sceau de la commune :", 9);
+  c.push("q [3 3] 0 d 320 106 219 26 re S Q");
+  ecrire(56, 118, `Dossier validé par : ${acte.signataire}`, 9);
   c.push("0.5 w 56 100 m 539 100 l S");
   ecrire(56, 82, `Code de vérification : ${acte.code}`, 11, true);
   ecrire(56, 66, "Vérifiez ce document sur le site de la commune, rubrique « Vérifier un document ».", 9);

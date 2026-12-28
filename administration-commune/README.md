@@ -23,7 +23,8 @@ Puis ouvrir http://localhost:3000 (citoyens) et http://localhost:3000/agent (age
 Ces comptes sont réservés aux essais sur votre ordinateur. Pour un vrai compte :
 `MDP="un mot de passe long" npm run agent -- email@commune "Nom" etat-civil`
 
-Réglages : `PORT`, `COMMUNE` (nom affiché), `BASE` (fichier de la base), `HOTE`
+Réglages : `PORT`, `COMMUNE` (nom affiché, ex. « Commune de Lemba »), `BOURGMESTRE` (nom
+imprimé sur l'attestation de naissance), `BASE` (fichier de la base), `HOTE`
 (par défaut `127.0.0.1`, accessible seulement depuis votre ordinateur).
 
 Tests : `npm test`
