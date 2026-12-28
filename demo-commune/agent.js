@@ -32,6 +32,7 @@ async function liste() {
   try { r = await api("/api/agent/demandes"); } catch (e) { if (e.code === 401) return connexion(); throw e; }
   document.getElementById("titre").textContent = `${cat.services[r.agent.service]?.titre || "Administration (les deux services)"} — ${r.agent.nom}`;
   document.getElementById("lienSecurite").hidden = r.agent.service !== "admin";
+  document.getElementById("lienComptes").hidden = !r.agent.principal;
   document.getElementById("sortir").hidden = false;
   vue.innerHTML = `<h1>Demandes</h1>
     <div class="carte tableau">${r.demandes.length ? `<table><tr><th>N°</th><th>Document</th><th>Demandeur</th><th>Limite</th><th>Statut</th></tr>
