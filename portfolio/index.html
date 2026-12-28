@@ -55,6 +55,8 @@
 
   /* ---- Compétences ---- */
   .section { padding: 70px 0; border-top: 1px solid var(--bord); }
+  .cubes-boite { height: 230px; margin: 0 auto 30px; max-width: 760px; position: relative; }
+  .cubes-boite canvas { display: block; margin: 0 auto; }
   .competences { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .competence { background: var(--noir2); border: 1px solid var(--bord); color: var(--blanc); font-weight: 700; font-size: 14px;
     padding: 11px 18px; border-radius: 8px; display: flex; align-items: center; gap: 9px; text-transform: uppercase; letter-spacing: .4px; }
@@ -130,6 +132,7 @@
 
 <div class="conteneur section">
   <h3 class="etiquette">Compétences</h3>
+  <div class="cubes-boite" id="cubes-boite"></div>
   <div class="competences">
     <span class="competence"><i class="pt"></i>JavaScript</span>
     <span class="competence"><i class="pt"></i>Python</span>
@@ -187,17 +190,21 @@
   </div>
 </div>
 
-<div class="contact">
+<div class="contact" style="position:relative;">
+  <div id="globe-boite" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;"></div>
+  <div style="position:relative; z-index:1;">
   <h2>Travaillons<br><em>ensemble.</em></h2>
   <a class="bouton" href="https://github.com/exauceknight-arch" target="_blank" rel="noopener">
     <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
     github.com/exauceknight-arch
   </a>
   <footer>République Démocratique du Congo</footer>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
   if (window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
@@ -238,6 +245,111 @@
       scrollTrigger: { trigger: ".contact", start: "top 75%" } });
     gsap.from(".bouton", { opacity: 0, y: 20, duration: .7, delay: .2, ease: "power2.out",
       scrollTrigger: { trigger: ".contact", start: "top 70%" } });
+  }
+</script>
+<script>
+  if (window.THREE) {
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function etiquette(texte, couleur) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = couleur; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#0a0a0c"; ctx.globalAlpha = .12;
+      for (let i = 0; i < 6; i++) ctx.fillRect(0, i * 42, 256, 2);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#0a0a0c"; ctx.font = "bold 40px -apple-system, Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(texte, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ---- Cubes de compétences ----
+    (function () {
+      const boite = document.getElementById("cubes-boite");
+      if (!boite) return;
+      const skills = [
+        { t: "JS", c: "#f1c232" }, { t: "PY", c: "#3d7fc9" }, { t: "NODE", c: "#5fa85f" },
+        { t: "GIT", c: "#e4612b" }, { t: "VM", c: "#9a7fe0" }, { t: "JTR", c: "#e4162a" }, { t: "CODE", c: "#ff2d3f" },
+      ];
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, boite.clientWidth / 230, .1, 100);
+      camera.position.set(0, 1.4, 9.5);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(boite.clientWidth, 230);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      boite.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, .8));
+      const lum = new THREE.DirectionalLight(0xffffff, .9); lum.position.set(3, 5, 4); scene.add(lum);
+
+      const groupe = new THREE.Group();
+      const n = skills.length;
+      skills.forEach((s, i) => {
+        const geo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+        const tex = etiquette(s.t, s.c);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .45, metalness: .08 });
+        const cube = new THREE.Mesh(geo, mat);
+        const angle = (i / n) * Math.PI * 2;
+        cube.position.set(Math.cos(angle) * 3.6, Math.sin(i * 1.7) * .9, Math.sin(angle) * 3.6);
+        cube.rotation.set(Math.random(), Math.random(), Math.random());
+        cube.userData = { base: cube.position.y, vitesse: .6 + Math.random() * .5, phase: Math.random() * 10 };
+        groupe.add(cube);
+      });
+      scene.add(groupe);
+
+      let t0 = performance.now();
+      function animer(t) {
+        requestAnimationFrame(animer);
+        const dt = Math.min((t - t0) / 1000, .05); t0 = t;
+        if (!reduit) {
+          groupe.rotation.y += dt * .25;
+          groupe.children.forEach((cube) => {
+            cube.rotation.x += dt * .3; cube.rotation.y += dt * .22;
+            cube.position.y = cube.userData.base + Math.sin(t / 1000 * cube.userData.vitesse + cube.userData.phase) * .35;
+          });
+        }
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animer);
+
+      window.addEventListener("resize", () => {
+        const w = boite.clientWidth;
+        camera.aspect = w / 230; camera.updateProjectionMatrix();
+        renderer.setSize(w, 230);
+      });
+    })();
+
+    // ---- Globe de contact ----
+    (function () {
+      const boite = document.getElementById("globe-boite");
+      if (!boite) return;
+      const taille = 420;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+      camera.position.set(0, 0, 7);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(taille, taille);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      boite.appendChild(renderer.domElement);
+
+      const geo = new THREE.IcosahedronGeometry(3, 2);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xe4162a, wireframe: true, transparent: true, opacity: .22 });
+      const globe = new THREE.Mesh(geo, mat);
+      scene.add(globe);
+      const geo2 = new THREE.IcosahedronGeometry(2.2, 1);
+      const mat2 = new THREE.MeshBasicMaterial({ color: 0xf3f1ee, wireframe: true, transparent: true, opacity: .1 });
+      const globe2 = new THREE.Mesh(geo2, mat2);
+      scene.add(globe2);
+
+      const reduit2 = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function animer() {
+        requestAnimationFrame(animer);
+        if (!reduit2) { globe.rotation.y += .0022; globe.rotation.x += .0009; globe2.rotation.y -= .0016; }
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animer);
+    })();
   }
 </script>
 </body>
