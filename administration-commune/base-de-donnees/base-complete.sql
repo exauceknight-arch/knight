@@ -7,7 +7,7 @@ CREATE TABLE agents (
   id            INTEGER PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
   nom           TEXT NOT NULL,
-  service       TEXT NOT NULL CHECK (service IN ('etat-civil', 'population')),
+  service       TEXT NOT NULL CHECK (service IN ('etat-civil', 'population', 'admin')),
   mot_de_passe  TEXT NOT NULL                -- empreinte scrypt, jamais le mot de passe
 );
 INSERT INTO "agents" VALUES(1,'etatcivil@demo.local','Agent état civil (démo)','etat-civil','f390dd5448a8f19ba6678c400b83658d:4c8fff6a2e22e307fdd329340c7c96ee5054369e98ecc043e207b94a285b5db7bccdf2db78068baa6000f45e3147d9486b92303fc4b37a631eade7d71d5f2380');

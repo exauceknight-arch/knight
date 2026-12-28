@@ -80,7 +80,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   const vueAgent = (d) => ({
     ...d, acte: undefined, informations: JSON.parse(d.informations), transitions: TRANSITIONS[d.statut],
     pieces: db.prepare("SELECT id, nom FROM pieces WHERE ref = ? ORDER BY id").all(d.ref),
-    historique: db.prepare("SELECT statut, message, date FROM historique WHERE ref = ? ORDER BY id").all(d.ref)
+    historique: db.prepare("SELECT h.statut, h.message, h.date, a.nom AS agent FROM historique h LEFT JOIN agents a ON a.id = h.agent_id WHERE h.ref = ? ORDER BY h.id").all(d.ref)
   });
 
   function agentConnecte(req) {
@@ -92,7 +92,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   // Un agent ne voit que les demandes de son service.
   function duService(agent, ref) {
     const d = trouver(ref);
-    if (!d || d.service !== agent.service) throw new Erreur(404, "Demande introuvable");
+    if (!d || (agent.service !== "admin" && d.service !== agent.service)) throw new Erreur(404, "Demande introuvable");
     return d;
   }
 
@@ -190,7 +190,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       const a = agentConnecte(req);
       return {
         agent: { nom: a.nom, service: a.service },
-        demandes: db.prepare("SELECT ref, document, nom, statut, date_limite, paye_le, creee_le FROM demandes WHERE service = ? ORDER BY creee_le DESC").all(a.service)
+        demandes: db.prepare("SELECT ref, document, nom, statut, date_limite, paye_le, creee_le FROM demandes WHERE ? IN (service, 'admin') ORDER BY creee_le DESC").all(a.service)
       };
     },
 

@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning serveur/index.js",
     "agent": "node --disable-warning=ExperimentalWarning serveur/creer-agent.js",
+    "equipe": "node --disable-warning=ExperimentalWarning serveur/creer-equipe.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
   }
 }

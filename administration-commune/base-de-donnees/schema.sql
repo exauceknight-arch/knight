@@ -1,12 +1,12 @@
 -- Base de données « Administration commune » (SQLite).
 -- Appliquée automatiquement au démarrage du serveur.
 
--- Agents communaux : chacun appartient à un seul service.
+-- Agents communaux : un seul service chacun ; « admin » voit les deux services.
 CREATE TABLE IF NOT EXISTS agents (
   id            INTEGER PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
   nom           TEXT NOT NULL,
-  service       TEXT NOT NULL CHECK (service IN ('etat-civil', 'population')),
+  service       TEXT NOT NULL CHECK (service IN ('etat-civil', 'population', 'admin')),
   mot_de_passe  TEXT NOT NULL                -- empreinte scrypt, jamais le mot de passe
 );
 

@@ -56,6 +56,13 @@ Avec Java 11 ou plus récent, l'application étant lancée :
 
 Il affiche le titre, la commune, le service et la référence du document.
 
+## Comptes de l'équipe
+
+`npm run equipe` crée 10 comptes administrateurs (`admin1@equipe.local` à
+`admin10@equipe.local`) et affiche leurs mots de passe. Un administrateur voit les
+demandes des deux services. Dans la version en ligne, les comptes sont
+`admin1@demo.local` à `admin10@demo.local`, mot de passe `demo-commune`.
+
 ## Version en ligne (GitHub Pages)
 
 `node outils/construire-en-ligne.js` fabrique le dossier `en-ligne/`, qui fonctionne sans

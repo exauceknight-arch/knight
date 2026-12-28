@@ -10,6 +10,7 @@ before(async () => {
   const db = ouvrir(":memory:");
   creerAgent(db, { email: "ec@test", nom: "Agent EC", service: "etat-civil", motDePasse: "motdepasse-test" });
   creerAgent(db, { email: "pop@test", nom: "Agent Pop", service: "population", motDePasse: "motdepasse-test" });
+  creerAgent(db, { email: "admin@test", nom: "Admin", service: "admin", motDePasse: "motdepasse-test" });
   serveur = creerServeur(db);
   await new Promise((r) => serveur.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${serveur.address().port}`;
@@ -76,4 +77,11 @@ test("certificat de bonne vie : les mentions judiciaires viennent de l'agent", a
   assert.equal((await statut("prete", infos)).code, 400);
   const mentions = { cond_5ans: "néant", cond_3ans: "néant", cond_15j_5ans: "néant", cond_15j_1an: "néant", expulsion: "néant", verification: "V-1" };
   assert.equal((await statut("prete", { ...infos, ...mentions })).code, 200);
+});
+
+test("un administrateur voit les deux services", async () => {
+  const c = await connexion("admin@test");
+  const liste = (await api("/api/agent/demandes", null, c)).data.demandes;
+  const documents = new Set(liste.map((d) => d.document));
+  assert.ok(documents.has("naissance") && documents.has("bonne-vie"));
 });
