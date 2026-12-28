@@ -1,0 +1,254 @@
+// Serveur web : API citoyens, API agents et pages. Aucune dépendance externe.
+"use strict";
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { hacher, verifier } = require("./db");
+const pdf = require("./pdf");
+const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./documents");
+
+const SITE = path.join(__dirname, "..", "site");
+const PAGES = {
+  "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"], "/style.css": ["style.css", "text/css"],
+  "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
+};
+const MAX_PIECE = 5 * 1024 * 1024;
+const SIGNATURES = { "application/pdf": "25504446", "image/jpeg": "ffd8ff", "image/png": "89504e47" };
+const FAUX = hacher("mot de passe inexistant");
+
+class Erreur extends Error { constructor(code, message) { super(message); this.code = code; } }
+const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
+const hexa = (n) => crypto.randomBytes(n).toString("hex").toUpperCase();
+const chiffres = (s) => String(s || "").replace(/\D/g, "");
+
+function texte(v, nom, requis = true, max = 200) {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (requis && !s) throw new Erreur(400, `Champ obligatoire : ${nom}`);
+  if (s.length > max) throw new Erreur(400, `Champ trop long : ${nom}`);
+  return s;
+}
+function lireChamps(doc, source, agent) {
+  const out = {};
+  for (const c of doc.champs) {
+    if (c.agent && !agent) continue;
+    const v = texte((source || {})[c.id], c.label, !!c.requis);
+    if (v && c.type === "date" && !(/^\d{4}-\d{2}-\d{2}$/.test(v) && Date.parse(v) <= Date.now())) throw new Erreur(400, `Date invalide : ${c.label}`);
+    if (v && c.choix && !c.choix.includes(v)) throw new Erreur(400, `Valeur invalide : ${c.label}`);
+    out[c.id] = v;
+  }
+  return out;
+}
+function joursOuvrables(depart, n) {
+  const d = new Date(depart);
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; }
+  return d.getTime();
+}
+function corps(req) {
+  return new Promise((ok, ko) => {
+    if (!String(req.headers["content-type"]).startsWith("application/json")) return ko(new Erreur(415, "JSON attendu"));
+    const max = req.url === "/api/pieces" ? MAX_PIECE * 1.4 : 20000;
+    const morceaux = [];
+    let taille = 0;
+    req.on("data", (m) => { taille += m.length; if (taille <= max) morceaux.push(m); });
+    req.on("end", () => {
+      if (taille > max) return ko(new Erreur(413, "Envoi trop volumineux"));
+      try { ok(JSON.parse(Buffer.concat(morceaux).toString("utf8")) || {}); } catch { ko(new Erreur(400, "JSON invalide")); }
+    });
+  });
+}
+
+function creerServeur(db, { commune = "Commune de démonstration" } = {}) {
+  const echecs = new Map();
+  const trouver = (ref) => db.prepare("SELECT * FROM demandes WHERE ref = ?").get(String(ref || "").trim().toUpperCase());
+  const historique = (ref, statut, message = "", agent = null) =>
+    db.prepare("INSERT INTO historique (ref, statut, message, agent_id, date) VALUES (?, ?, ?, ?, ?)").run(ref, statut, message, agent, Date.now());
+  const changer = (ref, statut) => db.prepare("UPDATE demandes SET statut = ? WHERE ref = ?").run(statut, ref);
+
+  // Le citoyen prouve que la demande est la sienne : numéro de suivi ET téléphone.
+  function aMoi(b) {
+    const d = trouver(b.ref);
+    if (!d || chiffres(d.telephone).slice(-9) !== chiffres(b.telephone).slice(-9)) throw new Erreur(404, "Demande introuvable");
+    return d;
+  }
+  const vueCitoyen = (d) => ({
+    ref: d.ref, document: d.document, service: d.service, statut: d.statut, date_limite: d.date_limite, paye: !!d.paye_le,
+    pieces: db.prepare("SELECT COUNT(*) AS n FROM pieces WHERE ref = ?").get(d.ref).n,
+    historique: db.prepare("SELECT statut, message, date FROM historique WHERE ref = ? ORDER BY id").all(d.ref)
+  });
+  const vueAgent = (d) => ({
+    ...d, acte: undefined, informations: JSON.parse(d.informations), transitions: TRANSITIONS[d.statut],
+    pieces: db.prepare("SELECT id, nom FROM pieces WHERE ref = ? ORDER BY id").all(d.ref),
+    historique: db.prepare("SELECT statut, message, date FROM historique WHERE ref = ? ORDER BY id").all(d.ref)
+  });
+
+  function agentConnecte(req) {
+    const jeton = /(?:^|;\s*)session=([^;]+)/.exec(req.headers.cookie || "")?.[1];
+    const a = jeton && db.prepare("SELECT a.* FROM sessions s JOIN agents a ON a.id = s.agent_id WHERE s.jeton = ? AND s.expire_le > ?").get(sha(jeton), Date.now());
+    if (!a) throw new Erreur(401, "Connexion requise");
+    return a;
+  }
+  // Un agent ne voit que les demandes de son service.
+  function duService(agent, ref) {
+    const d = trouver(ref);
+    if (!d || d.service !== agent.service) throw new Erreur(404, "Demande introuvable");
+    return d;
+  }
+
+  const routes = {
+    "GET /api/catalogue": () => ({ commune, services: SERVICES, documents: DOCUMENTS, statuts: STATUTS, operateurs: OPERATEURS }),
+
+    "POST /api/demandes": async (req) => {
+      const b = await corps(req);
+      if (!Object.hasOwn(DOCUMENTS, b.document)) throw new Erreur(400, "Document inconnu");
+      const doc = DOCUMENTS[b.document];
+      const nom = texte(b.nom, "votre nom");
+      const tel = texte(b.telephone, "téléphone", true, 30);
+      if (chiffres(tel).length < 9) throw new Erreur(400, "Numéro de téléphone invalide");
+      const infos = lireChamps(doc, b.informations, false);
+      const ref = `AC-${hexa(4)}`;
+      db.prepare("INSERT INTO demandes (ref, document, service, nom, telephone, informations, date_limite, creee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(ref, b.document, doc.service, nom, tel, JSON.stringify(infos), joursOuvrables(Date.now(), doc.delai[1]), Date.now());
+      historique(ref, "recue");
+      return vueCitoyen(trouver(ref));
+    },
+
+    "POST /api/suivi": async (req) => vueCitoyen(aMoi(await corps(req))),
+
+    "POST /api/pieces": async (req) => {
+      const b = await corps(req);
+      const d = aMoi(b);
+      if (!["recue", "en_cours", "a_completer"].includes(d.statut)) throw new Erreur(409, "Ce dossier n'accepte plus de pièces");
+      const contenu = Buffer.from(String(b.contenu || ""), "base64");
+      if (contenu.length > MAX_PIECE) throw new Erreur(413, "Fichier trop volumineux (5 Mo maximum)");
+      const type = Object.keys(SIGNATURES).find((t) => contenu.toString("hex", 0, 4).startsWith(SIGNATURES[t]));
+      if (!type) throw new Erreur(400, "Format accepté : PDF, JPEG ou PNG");
+      if (db.prepare("SELECT COUNT(*) AS n FROM pieces WHERE ref = ?").get(d.ref).n >= 6) throw new Erreur(409, "Maximum 6 fichiers");
+      db.prepare("INSERT INTO pieces (ref, nom, type, contenu) VALUES (?, ?, ?, ?)").run(d.ref, texte(b.nom, "nom du fichier"), type, contenu);
+      if (d.statut === "a_completer") { changer(d.ref, "en_cours"); historique(d.ref, "en_cours", "Pièces reçues du citoyen"); }
+      return vueCitoyen(trouver(d.ref));
+    },
+
+    // Paiement SIMULÉ : aucun argent n'est débité. À remplacer par l'API d'un opérateur.
+    "POST /api/paiement": async (req) => {
+      const b = await corps(req);
+      const d = aMoi(b);
+      if (d.statut !== "prete" || d.paye_le) throw new Erreur(409, "Le paiement se fait une seule fois, quand le document est prêt");
+      if (!OPERATEURS.includes(b.operateur)) throw new Erreur(400, "Opérateur inconnu");
+      db.prepare("INSERT INTO paiements (ref, montant, operateur, transaction_id, paye_le) VALUES (?, ?, ?, ?, ?)")
+        .run(d.ref, DOCUMENTS[d.document].tarif, b.operateur, `SIM-${hexa(8)}`, Date.now());
+      db.prepare("UPDATE demandes SET paye_le = ? WHERE ref = ?").run(Date.now(), d.ref);
+      historique(d.ref, "prete", "Paiement reçu (simulation)");
+      return vueCitoyen(trouver(d.ref));
+    },
+
+    "POST /api/pdf": async (req) => {
+      const d = aMoi(await corps(req));
+      if (!d.acte) throw new Erreur(409, "Le document n'est pas prêt");
+      if (!d.paye_le) throw new Erreur(402, "Paiement requis");
+      if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", "Document téléchargé"); }
+      return { binaire: pdf.document(JSON.parse(d.acte)), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+    },
+
+    "POST /api/verifier": async (req) => {
+      const b = await corps(req);
+      const d = db.prepare("SELECT * FROM demandes WHERE code = ? AND paye_le IS NOT NULL").get(texte(b.code, "code").toUpperCase());
+      if (!d) throw new Erreur(404, "Aucun document ne correspond à ce code");
+      const acte = JSON.parse(d.acte);
+      return { document: acte.titre, personne: acte.lignes[0][1], commune: acte.commune, date: acte.delivre_at };
+    },
+
+    "POST /api/agent/connexion": async (req) => {
+      const b = await corps(req);
+      const email = texte(b.email, "e-mail").toLowerCase();
+      const cle = `${req.socket.remoteAddress}|${email}`;
+      const e = echecs.get(cle);
+      if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
+      const a = db.prepare("SELECT * FROM agents WHERE email = ?").get(email);
+      if (!verifier(String(b.motDePasse || ""), a ? a.mot_de_passe : FAUX) || !a) {
+        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n: e.n + 1, debut: e.debut } : { n: 1, debut: Date.now() });
+        throw new Erreur(401, "E-mail ou mot de passe incorrect");
+      }
+      echecs.delete(cle);
+      const jeton = crypto.randomBytes(32).toString("base64url");
+      db.prepare("INSERT INTO sessions (jeton, agent_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), a.id, Date.now() + 8 * 3600000);
+      return { agent: { nom: a.nom, service: a.service }, cookie: `session=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800` };
+    },
+
+    "POST /api/agent/deconnexion": (req) => {
+      const a = agentConnecte(req);
+      db.prepare("DELETE FROM sessions WHERE agent_id = ?").run(a.id);
+      return { ok: true, cookie: "session=; Path=/; Max-Age=0" };
+    },
+
+    "GET /api/agent/demandes": (req) => {
+      const a = agentConnecte(req);
+      return {
+        agent: { nom: a.nom, service: a.service },
+        demandes: db.prepare("SELECT ref, document, nom, statut, date_limite, paye_le, creee_le FROM demandes WHERE service = ? ORDER BY creee_le DESC").all(a.service)
+      };
+    },
+
+    "GET /api/agent/demande": (req, url) => vueAgent(duService(agentConnecte(req), url.searchParams.get("ref"))),
+
+    "GET /api/agent/piece": (req, url) => {
+      const a = agentConnecte(req);
+      const p = db.prepare("SELECT * FROM pieces WHERE id = ?").get(Number(url.searchParams.get("id")));
+      if (!p) throw new Erreur(404, "Pièce introuvable");
+      duService(a, p.ref);
+      return { binaire: Buffer.from(p.contenu), type: p.type, nom: p.nom };
+    },
+
+    "POST /api/agent/statut": async (req) => {
+      const a = agentConnecte(req);
+      const b = await corps(req);
+      const d = duService(a, b.ref);
+      if (!TRANSITIONS[d.statut].includes(b.statut)) throw new Erreur(409, "Action impossible dans l'état actuel");
+      const doc = DOCUMENTS[d.document];
+      let message = texte(b.message, "message", false, 500);
+      const manquantes = doc.pieces.filter((p) => Array.isArray(b.manquantes) && b.manquantes.includes(p));
+      if (b.statut === "a_completer" && manquantes.length) message = `Pièces manquantes : ${manquantes.join(" ; ")}. ${message}`.trim();
+      if (["a_completer", "rejetee"].includes(b.statut) && !message) throw new Erreur(400, "Indiquez les pièces manquantes ou le motif");
+      if (b.statut === "prete") {
+        const infos = lireChamps(doc, b.informations, true);
+        const code = hexa(6);
+        const acte = {
+          titre: doc.titre, commune, ref: d.ref, code, delivre_at: Date.now(), signataire: a.nom,
+          service: SERVICES[d.service].titre, responsable: SERVICES[d.service].responsable,
+          lignes: doc.champs.map((c) => [c.label, c.type === "date" && infos[c.id] ? infos[c.id].split("-").reverse().join("/") : infos[c.id]])
+        };
+        db.prepare("UPDATE demandes SET informations = ?, acte = ?, code = ? WHERE ref = ?").run(JSON.stringify(infos), JSON.stringify(acte), code, d.ref);
+      }
+      changer(d.ref, b.statut);
+      historique(d.ref, b.statut, message, a.id);
+      return vueAgent(trouver(d.ref));
+    }
+  };
+
+  return http.createServer(async (req, res) => {
+    const entetes = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Cache-Control": "no-store" };
+    const json = (code, data, plus) => { res.writeHead(code, { ...entetes, ...plus, "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(data)); };
+    try {
+      const url = new URL(req.url, "http://localhost");
+      const page = req.method === "GET" && Object.hasOwn(PAGES, url.pathname) && PAGES[url.pathname];
+      if (page) {
+        res.writeHead(200, { ...entetes, "Content-Type": `${page[1]}; charset=utf-8` });
+        return res.end(fs.readFileSync(path.join(SITE, page[0])));
+      }
+      const route = routes[`${req.method} ${url.pathname}`];
+      if (!route) throw new Erreur(404, "Page introuvable");
+      const r = await route(req, url);
+      if (r.binaire) {
+        res.writeHead(200, { ...entetes, "Content-Type": r.type, "Content-Disposition": `attachment; filename="${r.nom.replace(/[^\w.-]/g, "_")}"` });
+        return res.end(r.binaire);
+      }
+      const { cookie, ...data } = r;
+      json(200, data, cookie ? { "Set-Cookie": cookie } : {});
+    } catch (e) {
+      if (!(e instanceof Erreur)) console.error(e);
+      json(e instanceof Erreur ? e.code : 500, { erreur: e instanceof Erreur ? e.message : "Erreur interne" });
+    }
+  });
+}
+
+module.exports = { creerServeur };

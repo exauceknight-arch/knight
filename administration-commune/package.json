@@ -1,0 +1,11 @@
+{
+  "name": "administration-commune",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning serveur/index.js",
+    "agent": "node --disable-warning=ExperimentalWarning serveur/creer-agent.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}

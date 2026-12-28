@@ -3,3 +3,4 @@ data/
 *.sqlite
 *.sqlite-*
 *.vsix
+administration-commune/CAHIER_DES_CHARGES.docx

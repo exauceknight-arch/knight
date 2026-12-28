@@ -1,0 +1,115 @@
+"use strict";
+const vue = document.getElementById("vue");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const jour = (ms) => new Date(ms).toLocaleDateString("fr-FR");
+const form = (id) => Object.fromEntries(new FormData(document.getElementById(id)));
+let cat, acces = null; // accès à la demande en cours : { ref, telephone }
+
+async function api(chemin, data) {
+  const r = await fetch(chemin, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  if (r.ok && r.headers.get("content-type").startsWith("application/pdf")) return r.blob();
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erreur);
+  return j;
+}
+// Exécute une action et affiche l'erreur éventuelle sous le formulaire.
+function envoyer(id, action) {
+  document.getElementById(id).onsubmit = async (e) => {
+    e.preventDefault();
+    const zone = e.target.querySelector(".erreur"), bouton = e.target.querySelector("button");
+    zone.textContent = ""; bouton.disabled = true;
+    try { await action(); } catch (ex) { zone.textContent = ex.message; }
+    bouton.disabled = false;
+  };
+}
+const champ = (c) => `<label>${esc(c.label)}${c.requis ? " *" : ""}${c.choix
+  ? `<select name="${c.id}" ${c.requis ? "required" : ""}><option value="">Choisir…</option>${c.choix.map((x) => `<option>${esc(x)}</option>`).join("")}</select>`
+  : `<input name="${c.id}" type="${c.type || "text"}" ${c.requis ? "required" : ""}>`}</label>`;
+const base64 = (f) => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1]); l.onerror = ko; l.readAsDataURL(f); });
+
+function accueil() {
+  vue.innerHTML = `<h1>Vos documents sans vous déplacer</h1>
+    <p>Demandez, suivez, payez et recevez votre document en PDF.</p>
+    <div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
+      <h3>${esc(d.titre)}</h3><p>${esc(cat.services[d.service].titre)}<br>${d.tarif} FC · ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
+      <a href="#demande/${id}">Demander</a></div>`).join("")}</div>`;
+}
+
+function demande(choix) {
+  const d = cat.documents[choix];
+  vue.innerHTML = `<h1>Faire une demande</h1>
+    <label>Document <select id="doc"><option value="">Choisir…</option>${Object.entries(cat.documents).map(([id, x]) =>
+      `<option value="${id}" ${id === choix ? "selected" : ""}>${esc(x.titre)}</option>`).join("")}</select></label>
+    ${d ? `<div class="carte"><p class="info">Traité par le ${esc(cat.services[d.service].titre.toLowerCase())}.
+      Pièces à préparer (à envoyer après la demande) : ${d.pieces.map(esc).join(" ; ")}.</p>
+      <form id="infos">${d.champs.filter((c) => !c.agent).map(champ).join("")}</form>
+      <form id="f"><label>Votre nom complet * <input name="nom" required></label>
+        <label>Votre téléphone * <input name="telephone" type="tel" required></label>
+        <p class="erreur"></p><button>Envoyer la demande</button></form></div>` : ""}`;
+  document.getElementById("doc").onchange = (e) => { location.hash = `demande/${e.target.value}`; };
+  if (d) envoyer("f", async () => {
+    if (!document.getElementById("infos").reportValidity()) return;
+    const f = form("f");
+    const r = await api("/api/demandes", { document: choix, ...f, informations: form("infos") });
+    acces = { ref: r.ref, telephone: f.telephone };
+    location.hash = "suivi";
+  });
+}
+
+async function suivi() {
+  vue.innerHTML = `<h1>Suivre ma demande</h1>
+    <form id="f" class="carte"><label>Numéro de suivi <input name="ref" required value="${esc(acces?.ref)}" placeholder="AC-…"></label>
+      <label>Téléphone <input name="telephone" type="tel" required value="${esc(acces?.telephone)}"></label>
+      <p class="erreur"></p><button>Voir</button></form><div id="resultat"></div>`;
+  envoyer("f", async () => { const f = form("f"); montrer(await api("/api/suivi", f)); acces = f; });
+  if (acces) montrer(await api("/api/suivi", acces));
+}
+
+function montrer(d) {
+  const doc = cat.documents[d.document], ouvert = ["recue", "en_cours", "a_completer"].includes(d.statut);
+  const dernier = [...d.historique].reverse().find((h) => h.message);
+  document.getElementById("resultat").innerHTML = `<div class="carte">
+    <h2>${esc(doc.titre)} <span class="statut ${d.statut}">${esc(cat.statuts[d.statut])}</span></h2>
+    <p>Numéro de suivi : <strong>${esc(d.ref)}</strong> — notez-le.<br>
+      Dossier au ${esc(cat.services[d.service].titre.toLowerCase())}, responsable : ${esc(cat.services[d.service].responsable)}.<br>
+      ${ouvert ? `Réponse attendue au plus tard le ${jour(d.date_limite)}${d.date_limite < Date.now() ? ' <span class="statut retard">en retard</span>' : ""}.` : ""}</p>
+    ${dernier ? `<p class="info">${esc(dernier.message)}</p>` : ""}
+    ${ouvert ? `<form id="piece"><label>Envoyer une pièce (PDF, JPEG ou PNG, 5 Mo maximum) — ${d.pieces} envoyée(s)
+      <input type="file" name="fichier" accept=".pdf,.jpg,.jpeg,.png" required></label><p class="erreur"></p><button>Envoyer</button></form>` : ""}
+    ${d.statut === "prete" && !d.paye ? `<form id="payer"><p>Votre document est prêt. Montant : <strong>${doc.tarif} FC</strong></p>
+      <p class="info">Démonstration : aucun argent n'est débité.</p>
+      <label>Moyen de paiement <select name="operateur">${cat.operateurs.map((o) => `<option>${esc(o)}</option>`).join("")}</select></label>
+      <p class="erreur"></p><button>Payer</button></form>` : ""}
+    ${d.paye ? `<form id="pdf"><p class="erreur"></p><button>Télécharger le PDF</button></form>` : ""}
+    <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])}${h.message ? ` : ${esc(h.message)}` : ""}</li>`).join("")}</ul></div>`;
+
+  if (document.getElementById("piece")) envoyer("piece", async () => {
+    const f = document.querySelector("[name=fichier]").files[0];
+    if (f.size > 5 * 1024 * 1024) throw new Error("Fichier trop volumineux (5 Mo maximum)");
+    montrer(await api("/api/pieces", { ...acces, nom: f.name, contenu: await base64(f) }));
+  });
+  if (document.getElementById("payer")) envoyer("payer", async () => montrer(await api("/api/paiement", { ...acces, ...form("payer") })));
+  if (document.getElementById("pdf")) envoyer("pdf", async () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await api("/api/pdf", acces));
+    a.download = `${d.document}-${d.ref}.pdf`;
+    a.click();
+    montrer(await api("/api/suivi", acces));
+  });
+}
+
+function verifier() {
+  vue.innerHTML = `<h1>Vérifier un document</h1><form id="f" class="carte">
+    <label>Code imprimé sur le PDF <input name="code" required></label><p class="erreur"></p><button>Vérifier</button><p id="r"></p></form>`;
+  envoyer("f", async () => {
+    document.getElementById("r").textContent = "";
+    const d = await api("/api/verifier", form("f"));
+    document.getElementById("r").textContent = `Document enregistré : ${d.document}, ${d.personne}, ${d.commune}, le ${jour(d.date)}.`;
+  });
+}
+
+function router() {
+  const [page, choix] = location.hash.slice(1).split("/");
+  ({ demande: () => demande(choix), suivi, verifier }[page] || accueil)();
+}
+api("/api/catalogue").then((c) => { cat = c; document.getElementById("commune").textContent = c.commune; addEventListener("hashchange", router); router(); });

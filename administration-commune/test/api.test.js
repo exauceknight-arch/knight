@@ -1,0 +1,57 @@
+"use strict";
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const { ouvrir, creerAgent } = require("../serveur/db");
+const { creerServeur } = require("../serveur/app");
+
+let serveur, base;
+before(async () => {
+  const db = ouvrir(":memory:");
+  creerAgent(db, { email: "ec@test", nom: "Agent EC", service: "etat-civil", motDePasse: "motdepasse-test" });
+  creerAgent(db, { email: "pop@test", nom: "Agent Pop", service: "population", motDePasse: "motdepasse-test" });
+  serveur = creerServeur(db);
+  await new Promise((r) => serveur.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${serveur.address().port}`;
+});
+after(() => serveur.close());
+
+async function api(chemin, data, cookie) {
+  const r = await fetch(base + chemin, { method: data ? "POST" : "GET", headers: { "Content-Type": "application/json", cookie: cookie || "" }, body: data && JSON.stringify(data) });
+  const pdf = r.headers.get("content-type").startsWith("application/pdf");
+  return { code: r.status, cookie: r.headers.get("set-cookie")?.split(";")[0], data: pdf ? Buffer.from(await r.arrayBuffer()) : await r.json() };
+}
+const connexion = async (email) => (await api("/api/agent/connexion", { email, motDePasse: "motdepasse-test" })).cookie;
+const informations = { personne: "Personne Exemple", sexe: "Féminin", date_naissance: "2001-02-03", lieu_naissance: "Ville", mere: "Mère Exemple" };
+
+test("parcours complet : demande, pièces manquantes, prêt, paiement, PDF, vérification", async () => {
+  const d = (await api("/api/demandes", { document: "naissance", nom: "Demandeur", telephone: "0810000000", informations })).data;
+  const acces = { ref: d.ref, telephone: "0810000000" };
+  const agent = await connexion("ec@test");
+  const statut = (s, plus) => api("/api/agent/statut", { ref: d.ref, statut: s, ...plus }, agent);
+
+  assert.equal((await statut("a_completer")).code, 400);
+  assert.equal((await statut("a_completer", { manquantes: ["Pièces d'identité des parents"] })).code, 200);
+  const apres = await api("/api/pieces", { ...acces, nom: "id.pdf", contenu: Buffer.from("%PDF-1.4 test").toString("base64") });
+  assert.equal(apres.data.statut, "en_cours");
+  assert.equal((await api("/api/paiement", { ...acces, operateur: "M-Pesa" })).code, 409, "pas de paiement avant « prête »");
+  assert.equal((await statut("prete", { informations })).code, 400, "référence au registre obligatoire");
+  const pret = await statut("prete", { informations: { ...informations, registre: "Vol. 1, folio 2" } });
+  assert.equal(pret.code, 200);
+  assert.equal((await api("/api/pdf", acces)).code, 402);
+  assert.equal((await api("/api/paiement", { ...acces, operateur: "M-Pesa" })).code, 200);
+  const doc = await api("/api/pdf", acces);
+  assert.equal(doc.data.subarray(0, 5).toString(), "%PDF-");
+  assert.equal((await api("/api/verifier", { code: pret.data.code })).data.personne, "Personne Exemple");
+  assert.equal((await api("/api/suivi", acces)).data.statut, "delivree");
+});
+
+test("séparation des services et protections", async () => {
+  const d = (await api("/api/demandes", { document: "naissance", nom: "X", telephone: "0820000000", informations })).data;
+  const pop = await connexion("pop@test");
+  assert.equal((await api(`/api/agent/demande?ref=${d.ref}`, null, pop)).code, 404);
+  assert.equal((await api("/api/agent/demandes", null, pop)).data.demandes.length, 0);
+  assert.equal((await api("/api/agent/demandes")).code, 401);
+  assert.equal((await api("/api/suivi", { ref: d.ref, telephone: "0899999999" })).code, 404);
+  const faux = await api("/api/pieces", { ref: d.ref, telephone: "0820000000", nom: "x.exe", contenu: Buffer.from("MZ").toString("base64") });
+  assert.equal(faux.code, 400);
+});
