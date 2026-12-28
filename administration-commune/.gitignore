@@ -1,2 +1,3 @@
 donnees/
 node_modules/
+!base-de-donnees/commune-exemple.sqlite

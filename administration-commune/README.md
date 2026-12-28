@@ -37,6 +37,17 @@ séparée : n'utilisez pas les comptes de démonstration sur un réseau.
 
 Tests : `npm test`
 
+## Base de données
+
+| Fichier | Contenu |
+|---|---|
+| `base-de-donnees/schema.sql` | Structure seule, utilisée par l'application |
+| `base-de-donnees/base-complete.sql` | Structure et données d'exemple fictives |
+| `base-de-donnees/commune-exemple.sqlite` | La même base, prête à ouvrir (par ex. avec DB Browser for SQLite) |
+
+Lancer l'application sur la base d'exemple (copiez-la d'abord pour la garder intacte) :
+`BASE=base-de-donnees/commune-exemple.sqlite npm start`
+
 ## Contenu
 
 | Dossier | Rôle |
