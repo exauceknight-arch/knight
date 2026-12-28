@@ -15,7 +15,6 @@ for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serv
 for (const f of ["site/icone-192.png", "site/icone-512.png"]) fs.writeFileSync(path.join(racine, "en-ligne", path.basename(f)), fs.readFileSync(path.join(racine, f)));
 ecrire("style.css", remplacer(lire("site/style.css"), "url(/drapeau.svg)", "url(drapeau.svg)"));
 
-const NOTE = '<p>Version en ligne : les données restent dans votre navigateur. Utilisez des noms fictifs. </p>';
 // Numéro de version ajouté aux fichiers, pour que les navigateurs ne gardent pas l'ancien.
 const V = Date.now().toString(36);
 const script = (x) => `<script src="${x}?v=${V}"></script>`;
@@ -24,7 +23,6 @@ for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifi
   s = s.replace(/ *<img src="armoiries\.jpg"[^\n]*\n/, "");
   s = remplacer(s, '<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="robots" content="noindex, nofollow">');
   s = remplacer(s, 'href="style.css"', `href="style.css?v=${V}"`);
-  s = remplacer(s, '<span id="installer" hidden>', `${NOTE}<span id="installer" hidden>`);
   s = s.replace('<strong id="commune">Administration commune</strong>', '<strong id="commune">Commune de démonstration</strong>');
 let fichiers, motif;
   if (page === "securite") { fichiers = ["documents.js", "faux-serveur.js", "securite.js"]; motif = /  <script src="securite\.js"><\/script>/; }
