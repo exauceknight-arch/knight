@@ -3,7 +3,6 @@
 const { DatabaseSync } = require("node:sqlite");
 const fs = require("node:fs");
 const path = require("node:path");
-const { DOCUMENTS, serviceDe } = require("./catalogue");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS agents (
@@ -46,32 +45,6 @@ CREATE TABLE IF NOT EXISTS historique (
 );
 CREATE INDEX IF NOT EXISTS historique_ref ON historique (ref, created_at);
 
--- Justificatifs envoyés par le citoyen.
-CREATE TABLE IF NOT EXISTS pieces (
-  id         INTEGER PRIMARY KEY,
-  ref        TEXT NOT NULL REFERENCES demandes(ref) ON DELETE CASCADE,
-  nom        TEXT NOT NULL,
-  type       TEXT NOT NULL,
-  taille     INTEGER NOT NULL,
-  contenu    BLOB NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS pieces_ref ON pieces (ref);
-
--- Paiements en ligne (un seul paiement réussi par demande).
-CREATE TABLE IF NOT EXISTS paiements (
-  id             INTEGER PRIMARY KEY,
-  ref            TEXT NOT NULL REFERENCES demandes(ref) ON DELETE CASCADE,
-  montant        INTEGER NOT NULL,
-  devise         TEXT NOT NULL DEFAULT 'CDF',
-  operateur      TEXT NOT NULL,
-  numero         TEXT NOT NULL,            -- numéro débité, masqué
-  transaction_id TEXT NOT NULL UNIQUE,
-  fournisseur    TEXT NOT NULL,
-  created_at     INTEGER NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS paiements_ref ON paiements (ref);
-
 -- File d'attente des SMS à envoyer au citoyen (traitée par server/sms.js).
 -- envoye : 0 = en attente, 1 = envoyé, 2 = abandonné (numéro invalide ou trop d'échecs).
 CREATE TABLE IF NOT EXISTS notifications (
@@ -86,17 +59,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 // Colonnes ajoutées après la première version : ajoutées aux bases existantes au démarrage.
 const MIGRATIONS = {
-  agents: {
-    service: "TEXT"            // NULL = les deux services
-  },
-  demandes: {
-    service:    "TEXT",
-    champs:     "TEXT NOT NULL DEFAULT '{}'",
-    echeance:   "INTEGER",
-    paye_at:    "INTEGER",
-    acte:       "TEXT",        // contenu figé du document validé (JSON)
-    code_verif: "TEXT"
-  },
   notifications: {
     tentatives:      "INTEGER NOT NULL DEFAULT 0",
     prochain_essai:  "INTEGER NOT NULL DEFAULT 0",
@@ -115,9 +77,6 @@ function migrate(db) {
     }
   }
   db.exec("CREATE INDEX IF NOT EXISTS notifications_file ON notifications (envoye, prochain_essai)");
-  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS demandes_code ON demandes (code_verif)");
-  const service = db.prepare("UPDATE demandes SET service = ? WHERE service IS NULL AND doc = ?");
-  for (const d of DOCUMENTS) service.run(serviceDe(d.id), d.id);
 }
 
 function open(file) {

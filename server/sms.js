@@ -3,7 +3,7 @@
 // Un message mis en file est envoyé aussitôt ; en cas d'échec, il est réessayé plus tard
 // (1 min, 5 min, 30 min, 2 h), puis abandonné après 5 tentatives.
 "use strict";
-const { STATUTS, SERVICES, docParId, docTitre, serviceDe } = require("./catalogue");
+const { STATUTS, docTitre } = require("./catalogue");
 const { SmsError } = require("./sms-providers");
 
 const BACKOFF_MS = [60e3, 5 * 60e3, 30 * 60e3, 2 * 3600e3];
@@ -32,9 +32,7 @@ function messageConfirmation(demande) {
 function messagePour(demande, statut, note) {
   const base = `${docTitre(demande.doc)} (${demande.ref}), commune de ${demande.commune} : ${STATUTS[statut].label}.`;
   let m = base;
-  const doc = docParId(demande.doc);
-  if (statut === "prete" && doc && doc.enLigne) m = `${docTitre(demande.doc)} (${demande.ref}) : document prêt. Payez ${doc.frais} FC en ligne, puis téléchargez le PDF.`;
-  else if (statut === "prete") m = `${base} Présentez-vous au ${SERVICES[serviceDe(demande.doc)].titre.replace("Service", "service")} avec votre pièce d'identité.`;
+  if (statut === "prete") m = `${base} Présentez-vous au bureau de l'état civil avec votre pièce d'identité.`;
   else if ((statut === "complement" || statut === "rejetee") && note) m = `${base} ${note}`;
   return versGsm(m);
 }
@@ -67,8 +65,6 @@ function enfilerMessage(db, demande, message) {
 }
 
 const enfiler = (db, demande, statut, note) => enfilerMessage(db, demande, messagePour(demande, statut, note));
-const enfilerPaiement = (db, demande, montant) => enfilerMessage(db, demande,
-  versGsm(`Paiement de ${montant} FC reçu pour ${docTitre(demande.doc)} (${demande.ref}). Votre PDF est disponible dans « Mes demandes ».`));
 const enfilerConfirmation = (db, demande) => enfilerMessage(db, demande, messageConfirmation(demande));
 
 // ---------- Envoi ----------
@@ -162,6 +158,6 @@ const pourDemande = (db, ref) => db.prepare(
 ).all(ref);
 
 module.exports = {
-  enfiler, enfilerConfirmation, enfilerPaiement, messagePour, messageConfirmation, versGsm, versE164,
+  enfiler, enfilerConfirmation, messagePour, messageConfirmation, versGsm, versE164,
   creerEnvoyeur, etat, renvoyer, pourDemande, MAX_TENTATIVES
 };
