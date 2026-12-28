@@ -148,8 +148,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (!d.acte) throw new Erreur(409, "Le document n'est pas prêt");
       if (!d.paye_le) throw new Erreur(402, "Paiement requis");
       if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", "Document téléchargé"); }
-      const image = path.join(SITE, "armoiries.jpg");
-      return { binaire: pdf.document(JSON.parse(d.acte), { armoiries: fs.existsSync(image) ? fs.readFileSync(image) : null }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+      return { binaire: pdf.document(JSON.parse(d.acte)), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
     },
 
     "POST /api/verifier": async (req) => {
