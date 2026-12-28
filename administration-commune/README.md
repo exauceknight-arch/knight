@@ -56,6 +56,12 @@ Avec Java 11 ou plus récent, l'application étant lancée :
 
 Il affiche le titre, la commune, le service et la référence du document.
 
+## Compte citoyen
+
+Facultatif : un citoyen peut créer un compte (« Créer un compte » dans le menu) pour
+retrouver ses demandes sans ressaisir son numéro de suivi. Une demande reste aussi
+possible sans compte, comme avant.
+
 ## Comptes de l'équipe
 
 `npm run equipe` crée 10 comptes administrateurs (`admin1@equipe.local` à

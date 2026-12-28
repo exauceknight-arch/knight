@@ -12,12 +12,13 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
-  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
+  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
 const SIGNATURES = { "application/pdf": "25504446", "image/jpeg": "ffd8ff", "image/png": "89504e47" };
 const FAUX = hacher("mot de passe inexistant");
+const FAUX_CITOYEN = hacherMotDePasse("mot de passe inexistant");
 
 class Erreur extends Error { constructor(code, message) { super(message); this.code = code; } }
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
@@ -49,6 +50,16 @@ function joursOuvrables(depart, n) {
   while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; }
   return d.getTime();
 }
+function hacherMotDePasse(mdp, sel = crypto.randomBytes(16)) {
+  return `${sel.toString("hex")}:${crypto.scryptSync(mdp, sel, 64).toString("hex")}`;
+}
+function verifierMotDePasse(mdp, empreinte) {
+  const [selHex] = String(empreinte).split(":");
+  if (!selHex) return false;
+  const calcule = hacherMotDePasse(mdp, Buffer.from(selHex, "hex"));
+  return calcule.length === empreinte.length && crypto.timingSafeEqual(Buffer.from(calcule), Buffer.from(empreinte));
+}
+
 function corps(req) {
   return new Promise((ok, ko) => {
     if (!String(req.headers["content-type"]).startsWith("application/json")) return ko(new Erreur(415, "JSON attendu"));
@@ -64,6 +75,7 @@ function corps(req) {
 }
 
 function creerServeur(db, { commune = "Commune de démonstration", bourgmestre = "", urlPublique = "http://localhost:3000" } = {}) {
+  db.exec("PRAGMA foreign_keys = ON");
   const echecs = new Map();
   const trouver = (ref) => db.prepare("SELECT * FROM demandes WHERE ref = ?").get(String(ref || "").trim().toUpperCase());
   const historique = (ref, statut, message = "", agent = null) =>
@@ -87,6 +99,14 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
     historique: db.prepare("SELECT h.statut, h.message, h.date, a.nom AS agent FROM historique h LEFT JOIN agents a ON a.id = h.agent_id WHERE h.ref = ? ORDER BY h.id").all(d.ref)
   });
 
+  function citoyenConnecte(req) {
+    const jeton = /(?:^|;\s*)session_citoyen=([^;]+)/.exec(req.headers.cookie || "")?.[1];
+    const c = jeton && db.prepare("SELECT c.* FROM sessions_citoyens s JOIN citoyens c ON c.id = s.citoyen_id WHERE s.jeton = ? AND s.expire_le > ?").get(sha(jeton), Date.now());
+    if (!c) throw new Erreur(401, "Connexion requise");
+    return c;
+  }
+  const emailValide = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+
   function agentConnecte(req) {
     const jeton = /(?:^|;\s*)session=([^;]+)/.exec(req.headers.cookie || "")?.[1];
     const a = jeton && db.prepare("SELECT a.* FROM sessions s JOIN agents a ON a.id = s.agent_id WHERE s.jeton = ? AND s.expire_le > ?").get(sha(jeton), Date.now());
@@ -101,6 +121,45 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   }
 
   const routes = {
+    "POST /api/compte/inscription": async (req) => {
+      const b = await corps(req);
+      const email = texte(b.email, "e-mail").toLowerCase();
+      if (!emailValide(email)) throw new Erreur(400, "E-mail invalide");
+      const nom = texte(b.nom, "votre nom");
+      const telephone = texte(b.telephone, "téléphone", true, 30);
+      if (chiffres(telephone).length < 9) throw new Erreur(400, "Numéro de téléphone invalide");
+      if (!b.motDePasse || String(b.motDePasse).length < 8) throw new Erreur(400, "Mot de passe : 8 caractères au minimum");
+      if (db.prepare("SELECT 1 FROM citoyens WHERE email = ?").get(email)) throw new Erreur(409, "Un compte existe déjà avec cet e-mail");
+      const r = db.prepare("INSERT INTO citoyens (email, nom, telephone, mot_de_passe, cree_le) VALUES (?, ?, ?, ?, ?)")
+        .run(email, nom, telephone, hacherMotDePasse(String(b.motDePasse)), Date.now());
+      const jeton = crypto.randomBytes(32).toString("base64url");
+      db.prepare("INSERT INTO sessions_citoyens (jeton, citoyen_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), r.lastInsertRowid, Date.now() + 30 * 86400000);
+      return { citoyen: { nom, email, telephone }, cookie: `session_citoyen=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` };
+    },
+
+    "POST /api/compte/connexion": async (req) => {
+      const b = await corps(req);
+      const email = texte(b.email, "e-mail").toLowerCase();
+      const c = db.prepare("SELECT * FROM citoyens WHERE email = ?").get(email);
+      if (!verifier(String(b.motDePasse || ""), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) throw new Erreur(401, "E-mail ou mot de passe incorrect");
+      const jeton = crypto.randomBytes(32).toString("base64url");
+      db.prepare("INSERT INTO sessions_citoyens (jeton, citoyen_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), c.id, Date.now() + 30 * 86400000);
+      return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone }, cookie: `session_citoyen=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` };
+    },
+
+    "POST /api/compte/deconnexion": (req) => {
+      const jeton = /(?:^|;\s*)session_citoyen=([^;]+)/.exec(req.headers.cookie || "")?.[1];
+      if (jeton) db.prepare("DELETE FROM sessions_citoyens WHERE jeton = ?").run(sha(jeton));
+      return { ok: true, cookie: "session_citoyen=; Path=/; Max-Age=0" };
+    },
+
+    "GET /api/compte/moi": (req) => { const c = citoyenConnecte(req); return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone } }; },
+
+    "GET /api/compte/demandes": (req) => {
+      const c = citoyenConnecte(req);
+      return { demandes: db.prepare("SELECT ref, document, statut, date_limite, paye_le, creee_le FROM demandes WHERE citoyen_id = ? ORDER BY creee_le DESC").all(c.id) };
+    },
+
     "GET /api/catalogue": () => ({ commune, services: SERVICES, documents: DOCUMENTS, statuts: STATUTS, operateurs: OPERATEURS }),
 
     "POST /api/demandes": async (req) => {
@@ -112,8 +171,10 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (chiffres(tel).length < 9) throw new Erreur(400, "Numéro de téléphone invalide");
       const infos = lireChamps(doc, b.informations, false);
       const ref = `AC-${hexa(4)}`;
-      db.prepare("INSERT INTO demandes (ref, document, service, nom, telephone, informations, date_limite, creee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(ref, b.document, doc.service, nom, tel, JSON.stringify(infos), joursOuvrables(Date.now(), doc.delai[1]), Date.now());
+      let citoyenId = null;
+      try { citoyenId = citoyenConnecte(req).id; } catch { /* demande possible sans compte */ }
+      db.prepare("INSERT INTO demandes (ref, document, service, nom, telephone, citoyen_id, informations, date_limite, creee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(ref, b.document, doc.service, nom, tel, citoyenId, JSON.stringify(infos), joursOuvrables(Date.now(), doc.delai[1]), Date.now());
       historique(ref, "recue");
       return vueCitoyen(trouver(ref));
     },
@@ -189,6 +250,8 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       db.prepare("DELETE FROM sessions WHERE agent_id = ?").run(a.id);
       return { ok: true, cookie: "session=; Path=/; Max-Age=0" };
     },
+
+    "GET /api/agent/identite": (req) => { const a = agentConnecte(req); return { agent: { nom: a.nom, service: a.service } }; },
 
     "GET /api/agent/demandes": (req) => {
       const a = agentConnecte(req);

@@ -12,7 +12,7 @@ const sexe = { id: "sexe", label: "Sexe", requis: true, choix: ["Féminin", "Mas
 // « agent: true » : champ complété par l'agent d'après les registres.
 const DOCUMENTS = {
   "naissance": {
-    titre: "Attestation de naissance", service: "etat-civil", tarif: 15000, delai: [2, 7],
+    titre: "Attestation de naissance", service: "etat-civil", tarif: 15, delai: [2, 7],
     pieces: ["Pièce d'identité du demandeur", "Attestation de la maternité ou ancienne copie", "Pièces d'identité des parents"],
     champs: [
       { id: "personne", label: "Nom complet de la personne née", requis: true }, sexe,
@@ -29,7 +29,7 @@ const DOCUMENTS = {
     ]
   },
   "deces": {
-    titre: "Acte de décès", service: "etat-civil", tarif: 15000, delai: [2, 10],
+    titre: "Acte de décès", service: "etat-civil", tarif: 15, delai: [2, 10],
     pieces: ["Certificat médical de décès", "Pièce d'identité de la personne décédée", "Pièce d'identité du déclarant"],
     champs: [
       { id: "personne", label: "Nom complet de la personne décédée", requis: true }, sexe,
@@ -41,7 +41,7 @@ const DOCUMENTS = {
     ]
   },
   "bonne-vie": {
-    titre: "Attestation de bonne vie et mœurs", service: "population", tarif: 10000, delai: [3, 10],
+    titre: "Attestation de bonne vie et mœurs", service: "population", tarif: 15, delai: [3, 10],
     pieces: ["Pièce d'identité", "Attestation du chef de quartier", "Photo passeport récente"],
     champs: [
       { id: "personne", label: "Nom complet", requis: true }, sexe,

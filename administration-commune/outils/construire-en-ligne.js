@@ -18,7 +18,7 @@ const NOTE = '<p>Version en ligne : les données restent dans votre navigateur. 
 // Numéro de version ajouté aux fichiers, pour que les navigateurs ne gardent pas l'ancien.
 const V = Date.now().toString(36);
 const script = (x) => `<script src="${x}?v=${V}"></script>`;
-for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite"]) {
+for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte"]) {
   let s = lire(`site/${page}.html`);
   s = s.replace(/ *<img src="armoiries\.jpg"[^\n]*\n/, "");
   s = remplacer(s, '<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="robots" content="noindex, nofollow">');

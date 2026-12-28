@@ -16,12 +16,29 @@ CREATE TABLE IF NOT EXISTS sessions (
   expire_le     INTEGER NOT NULL
 );
 
+-- Comptes citoyens (facultatifs : une demande reste possible sans compte, par nom + téléphone).
+CREATE TABLE IF NOT EXISTS citoyens (
+  id            INTEGER PRIMARY KEY,
+  email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  nom           TEXT NOT NULL,
+  telephone     TEXT NOT NULL,
+  mot_de_passe  TEXT NOT NULL,
+  cree_le       INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions_citoyens (
+  jeton         TEXT PRIMARY KEY,
+  citoyen_id    INTEGER NOT NULL REFERENCES citoyens(id) ON DELETE CASCADE,
+  expire_le     INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS demandes (
   ref           TEXT PRIMARY KEY,            -- numéro de suivi AC-XXXXXXXX
   document      TEXT NOT NULL,
   service       TEXT NOT NULL,
   nom           TEXT NOT NULL,               -- demandeur
   telephone     TEXT NOT NULL,
+  citoyen_id    INTEGER REFERENCES citoyens(id),  -- NULL : demande faite sans compte
   informations  TEXT NOT NULL,               -- champs du document (JSON)
   statut        TEXT NOT NULL DEFAULT 'recue'
                 CHECK (statut IN ('recue', 'en_cours', 'a_completer', 'prete', 'delivree', 'rejetee')),
