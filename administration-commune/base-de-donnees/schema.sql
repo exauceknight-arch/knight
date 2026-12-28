@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS demandes (
   paye_le       INTEGER,
   acte          TEXT,                        -- contenu figé du document validé (JSON)
   code          TEXT UNIQUE,                 -- code de vérification du PDF
+  vu_citoyen    INTEGER NOT NULL DEFAULT 1, -- 0 : le citoyen n'a pas encore vu que le document est prêt
   creee_le      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS demandes_service ON demandes (service, statut);

@@ -84,7 +84,10 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   const trouver = (ref) => db.prepare("SELECT * FROM demandes WHERE ref = ?").get(String(ref || "").trim().toUpperCase());
   const historique = (ref, statut, message = "", agent = null) =>
     db.prepare("INSERT INTO historique (ref, statut, message, agent_id, date) VALUES (?, ?, ?, ?, ?)").run(ref, statut, message, agent, Date.now());
-  const changer = (ref, statut) => db.prepare("UPDATE demandes SET statut = ? WHERE ref = ?").run(statut, ref);
+  const changer = (ref, statut) => {
+    db.prepare("UPDATE demandes SET statut = ? WHERE ref = ?").run(statut, ref);
+    if (["prete", "delivree"].includes(statut)) db.prepare("UPDATE demandes SET vu_citoyen = 0 WHERE ref = ? AND citoyen_id IS NOT NULL").run(ref);
+  };
 
   // Le citoyen prouve que la demande est la sienne : numéro de suivi ET téléphone.
   function aMoi(b) {
@@ -175,7 +178,17 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
 
     "GET /api/compte/demandes": (req) => {
       const c = citoyenConnecte(req);
-      return { demandes: db.prepare("SELECT ref, document, statut, date_limite, paye_le, creee_le FROM demandes WHERE citoyen_id = ? ORDER BY creee_le DESC").all(c.id) };
+      return { demandes: db.prepare("SELECT ref, document, statut, date_limite, paye_le, creee_le, vu_citoyen FROM demandes WHERE citoyen_id = ? ORDER BY creee_le DESC").all(c.id) };
+    },
+    "GET /api/compte/notifications": (req) => {
+      const c = citoyenConnecte(req);
+      const { n } = db.prepare("SELECT COUNT(*) AS n FROM demandes WHERE citoyen_id = ? AND vu_citoyen = 0").get(c.id);
+      return { nonLues: n };
+    },
+    "POST /api/compte/notifications/vues": (req) => {
+      const c = citoyenConnecte(req);
+      db.prepare("UPDATE demandes SET vu_citoyen = 1 WHERE citoyen_id = ?").run(c.id);
+      return {};
     },
 
     "GET /api/catalogue": () => ({ commune, services: SERVICES, documents: DOCUMENTS, statuts: STATUTS, operateurs: OPERATEURS }),

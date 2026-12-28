@@ -1,6 +1,3 @@
--- Base « Administration commune » : structure et données d'exemple FICTIVES.
--- Comptes agents de démonstration (mot de passe : demo-commune), à ne jamais utiliser en service réel.
-PRAGMA foreign_keys=OFF;
 BEGIN TRANSACTION;
 CREATE TABLE agents (
   id            INTEGER PRIMARY KEY,
@@ -11,18 +8,18 @@ CREATE TABLE agents (
   principal     INTEGER NOT NULL DEFAULT 0,  -- 1 : gère les autres comptes administrateurs
   actif         INTEGER NOT NULL DEFAULT 1
 );
-INSERT INTO "agents" VALUES(1,'etatcivil@demo.local','Agent état civil (démo)','etat-civil','23f6f6e029c8b16816ad822ab476faef:f0b40f02ad090090959567fae69219d1d0459bec66abb8d69e7e1176669d619375cb3c460d8f0252d6b3ed6710ed08b2aacf19f9dc83bbed99377f1b409e3619',0,1);
-INSERT INTO "agents" VALUES(2,'population@demo.local','Agent population (démo)','population','183eca9601dd715e1e71dd2503c4df9a:8fc400df8aba9ab089f0c0c7182da7380a25b11cbf06ea22f4105943176e3a7d84685460318ca54ab6e4cb0e0a1066e759e2ca13301324be02d2d6b376f2ab98',0,1);
-INSERT INTO "agents" VALUES(3,'admin1@equipe.local','Administrateur 1','admin','6970f9446e8af1bab93d1dcd30530a68:2cb38a44f800cc168d74e2f749ec362a64d166c4a1033aaf25e1c67a490dbc027ae4165345dfda2e524471f5d5d5f274a9d01ac28168a67b883f84589c6839d3',1,1);
-INSERT INTO "agents" VALUES(4,'admin2@equipe.local','Administrateur 2','admin','7aadfb92543e4e9b05d0c249103fc40e:b19b267b10298ed42b6e7f5eef204908c1c8d3e21c75dbfa671bee343cc96e111916e3efd1b1b6ede24dbc4ca6799836bfc9b8017f476abc1fad5e387916978e',0,1);
-INSERT INTO "agents" VALUES(5,'admin3@equipe.local','Administrateur 3','admin','3fbaba18e05086f9c00905aa3904bd65:34e364da8ad8cb302a2c408feb1947e95901862d8984c56a835ceca4d33c58f09839ab5eb58c4e7f786f476f55f3c3e655c6786c93cc9e47cbf0cfb879177310',0,1);
-INSERT INTO "agents" VALUES(6,'admin4@equipe.local','Administrateur 4','admin','825fa52fb0f2cf3f6f3cd3c275fe4e2a:1ffda46e5dfee11ad05a6c9df6b518a18828335606b76b20abd3915dd56746cb882076786851aaf18223c14aa8186f4b149a000148200a6c6353dc776b51a669',0,1);
-INSERT INTO "agents" VALUES(7,'admin5@equipe.local','Administrateur 5','admin','38b17284b8c26bcc287fb4c8d4a1677d:93f43d25500a341ea1b086aff963f4faa04b74db07b58b8315dc11fb9e5ce2028861d4a2bb637669d3dced23cf3c3ddd6791c69e076991d75238b3d567f7415d',0,1);
-INSERT INTO "agents" VALUES(8,'admin6@equipe.local','Administrateur 6','admin','1d1440a0eec9fd3c64a1d73d4b39b235:088cef985bc32fe835512cfa4a2835d67a34494efd6257f6e7f0d99c37acebd1799cc43ecfd710bd83f26b498704aa59b9c0347d8b6cbef06800e89ae463ea16',0,1);
-INSERT INTO "agents" VALUES(9,'admin7@equipe.local','Administrateur 7','admin','c814ac6853281d1cdf6c44d945120ea6:0ee6f965bb25f88284159acdfcb31c0d4021786104264795ffc0cabce1821b3160a3f23532a038bdea03b0fd34680a486171fafbe2f18ed2372d06d3e52ce600',0,1);
-INSERT INTO "agents" VALUES(10,'admin8@equipe.local','Administrateur 8','admin','a9bf06ee2206b37b36f058b15859de17:fed88bc0b84e8a1ae8ce550ece2448a118c50417346dde5682e52018b33838e5b1cb1e31c8c516d14e8f088a176d3abffa5c9985487b643241fcdb664357085e',0,1);
-INSERT INTO "agents" VALUES(11,'admin9@equipe.local','Administrateur 9','admin','099958d2ef93fa67cae4db52a57674f9:63e3258731b9a7ffb5e12814e786407d6fc9d5fdcefc2732d4bd2e1abd787d21f1ede8d67c4b0df8ddb78b742cd77cea3813b95ff9d13a7aa61addba10db111e',0,1);
-INSERT INTO "agents" VALUES(12,'admin10@equipe.local','Administrateur 10','admin','e70cface7e1d60b0c2316478b416b7e3:a414b5399b3cd2de97e62f7afb297acf9fb34967b9430a043451f525533c98dc4d114fd0152574319df278358604386b596aff649a00372e512f010ce2af646f',0,1);
+INSERT INTO "agents" VALUES(1,'exauce@equipe.local','Tshiyoyo Ilunga Exauce','admin','b65a5e9e8df070245d24766d135e8cab:1a7270b77f5e9331216c776de176c877b0beab773e3e5dc871eb2313467c82eb8d8991b24a35879edbed53379d4a8262f2341b20cf24ad106a157b22e5173884',1,1);
+INSERT INTO "agents" VALUES(2,'heritier@equipe.local','Mukwanga Mbulungu Heritier','admin','55f61ce5d6c572ada3dd1cf908c3251f:c5e7092ff8d53071e9765ba156cdd087efddb82982a599a1311b778c2f340992bf43dbe954189d1a3e6eeaf4ddc1d1799c0307fae5e8db3f5e4354da619b428f',0,1);
+INSERT INTO "agents" VALUES(3,'john.kalubadi@equipe.local','Kalubadi Kalubadi John','admin','ce51b18a8f5db0038b90f2b87fd562cd:3fca6dadd8dfcd08adfc7823e90b9c23cebe884a2c3f6ca542edeae282a51d4e3884c843727b60544e44fddfd48d3e53c0bebacf5d523b0b1d03bbd16efbc77d',0,1);
+INSERT INTO "agents" VALUES(4,'jeanpaul.beya@equipe.local','Beya Longo Jean-Paul','admin','493b012a7070a3bac7a06f583bef033f:d71157bd6bdd0d066c2d1aa1ab4f93302de2e6c6b78f017e9e25f5a1790a5390a93c9f84b65926c3e91a18c73cd648bf674e7d0ca4a7e8f3c2a93df07cd7a631',0,1);
+INSERT INTO "agents" VALUES(5,'anthony@equipe.local','Basukisa Lendo Anthony','admin','7f80db4746db1d96fc4ef8a59cd30e23:05ca2fe5e172b32f8990f0aee9c6c58196f175d6959f9a664d8225e2803055958c5d210510c951a49077e8c980684d760ab19e9038762038d8a67a10e171532b',0,1);
+INSERT INTO "agents" VALUES(6,'admin-reserve1@equipe.local','Administrateur (réserve 1)','admin','a06a028c703154edfd80fe30b999243e:1959bb600a3da483776c981ce0a4e1e9961b8d8cdcc42b6be21823daba2b0ffac00c73731f5cc99684c5bcc4a639df9163d454757654c78a0e9b717177fe18ca',0,1);
+INSERT INTO "agents" VALUES(7,'admin-reserve2@equipe.local','Administrateur (réserve 2)','admin','a2aedc0fc60a752dd5e908f29cd686b9:6e01177f3ed1274dfed7481ae35bed98649237900d1a0b19ecf8e3b406d01214b497dd678682c356c9e9415a04c0f08990080d8c322e3b13f5dfc56648964466',0,1);
+INSERT INTO "agents" VALUES(8,'admin-reserve3@equipe.local','Administrateur (réserve 3)','admin','665e28a42cd73f529721926b4a8a19e3:4c5f60d19557b88377387b0d8fced164642aacca9863b979d69a7b525dac15d1d546d39797ba062a89b3c2d8cd8e0f9f0753aa545e55f73589cf2bf04304f4d7',0,1);
+INSERT INTO "agents" VALUES(9,'admin-reserve4@equipe.local','Administrateur (réserve 4)','admin','3c5c51b7cb00bb7809fa643bd0c75395:a6eee0d72760012f83e84bc97995bc65bca10ac39a6a23d8dbbdc8318fb0e8eb8c3bd9d1497e432906b408f31072b7611d83a6f333804ec719a5beedd5daf5ce',0,1);
+INSERT INTO "agents" VALUES(10,'admin-reserve5@equipe.local','Administrateur (réserve 5)','admin','cbfd90b3163dc269bae113240e2674b9:94d7ed19f3e923aefaa430cb5f2fe76dcca12fa069f5e08690e82fce682ff49329e96b59c939c3d6c8733ecba0acff2a6e7ee3e2fe17f9518c7f2d11c6d3be0e',0,1);
+INSERT INTO "agents" VALUES(11,'agent.etatcivil@exemple.cd','Agent État civil','etat-civil','0ecce9ba979f6b487e7f55eb426aee6b:f0b358493a8495086279db3c1fe75ed1a34594f6773ee2973b6eefae01c99777736fa5efaa32d393d23c2c95638e62901c49925abe5f76e787b7005c6e7f9b4a',0,1);
+INSERT INTO "agents" VALUES(12,'agent.population@exemple.cd','Agent Population','population','f063564745f46e11f68ea6d9dba50af7:f37ecb109a33ea1e7f2894c4e15e090c9de8f6ddecfe6611e51e725b8d5a6712d92cf8f86c576f963ffb7725730531d74526f3fca3749b46cc507d73bf52eaf1',0,1);
 CREATE TABLE citoyens (
   id            INTEGER PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -45,11 +42,12 @@ CREATE TABLE demandes (
   paye_le       INTEGER,
   acte          TEXT,                        -- contenu figé du document validé (JSON)
   code          TEXT UNIQUE,                 -- code de vérification du PDF
+  vu_citoyen    INTEGER NOT NULL DEFAULT 1, -- 0 : le citoyen n'a pas encore vu que le document est prêt
   creee_le      INTEGER NOT NULL
 );
-INSERT INTO "demandes" VALUES('AC-78773C45','naissance','etat-civil','Citoyenne Fictive','0810000000',NULL,'{"personne":"PERSONNE Fictive Un","sexe":"Féminin","date_naissance":"2000-01-15","lieu_naissance":"Kinshasa","pere":"PÈRE Fictif","mere":"MÈRE Fictive","nationalite":"congolaise","avenue":"Exemple","numero":"1","quartier":"Exemple","commune_residence":"Exemple","registre":"Volume 0, folio 0 (fictif)"}','prete',1799243245938,1798465646001,'{"titre":"Attestation de naissance","commune":"Commune de Lemba","ref":"AC-78773C45","code":"B50384C18CEF","delivre_at":1798465645996,"signataire":"Agent état civil (démo)","service":"Service de l''état civil","responsable":"Officier de l''état civil","lignes":[["Nom complet de la personne née","PERSONNE Fictive Un"],["Sexe","Féminin"],["Date de naissance","15/01/2000"],["Lieu de naissance","Kinshasa"],["Nom complet du père","PÈRE Fictif"],["Nom complet de la mère","MÈRE Fictive"],["Nationalité","congolaise"],["Résidence : avenue","Exemple"],["Résidence : numéro","1"],["Résidence : quartier","Exemple"],["Résidence : commune","Exemple"],["Référence au registre","Volume 0, folio 0 (fictif)"]],"texte":"Je soussigné(e), ……………………, Bourgmestre de la Commune de Lemba, atteste par la présente qu''il ressort des documents en ma possession que la nommée PERSONNE Fictive Un, fille de PÈRE Fictif et de MÈRE Fictive, de nationalité congolaise, résidant sur l''avenue Exemple n° 1, quartier Exemple, dans la commune de Exemple, ville-province de Kinshasa, est effectivement née à Kinshasa, le quinzième jour du mois de janvier l''an deux mille."}','B50384C18CEF',1798465645938);
-INSERT INTO "demandes" VALUES('AC-A59E563E','deces','etat-civil','Citoyen Fictif','0810000000',NULL,'{"personne":"PERSONNE Fictive Deux","sexe":"Masculin","date_deces":"2026-01-10","lieu_deces":"Kinshasa","declarant":"DÉCLARANT Fictif","lien":"Enfant"}','a_completer',1799675245947,NULL,NULL,NULL,1798465645947);
-INSERT INTO "demandes" VALUES('AC-A62571DF','bonne-vie','population','Demandeur Fictif','0810000000',NULL,'{"personne":"PERSONNE Fictive Trois","sexe":"Féminin","date_naissance":"2000-01-15","lieu_naissance":"Kinshasa","pere":"PÈRE Fictif","mere":"MÈRE Fictive","nationalite":"congolaise","avenue":"Exemple","numero":"1","quartier":"Exemple","commune_residence":"Exemple"}','recue',1799675245951,NULL,NULL,NULL,1798465645951);
+INSERT INTO "demandes" VALUES('AC-00000001','naissance','etat-civil','Exemple Un','+243810000001',NULL,'{}','recue',1799343866380,NULL,NULL,NULL,1,1798307066380);
+INSERT INTO "demandes" VALUES('AC-00000002','deces','etat-civil','Exemple Deux','+243810000002',NULL,'{}','en_cours',1799343866380,NULL,NULL,NULL,1,1798307066380);
+INSERT INTO "demandes" VALUES('AC-00000003','bonne-vie','population','Exemple Trois','+243810000003',NULL,'{}','prete',1799343866380,NULL,NULL,NULL,1,1798307066380);
 CREATE TABLE historique (
   id            INTEGER PRIMARY KEY,
   ref           TEXT NOT NULL REFERENCES demandes(ref) ON DELETE CASCADE,
@@ -58,13 +56,11 @@ CREATE TABLE historique (
   agent_id      INTEGER REFERENCES agents(id),
   date          INTEGER NOT NULL
 );
-INSERT INTO "historique" VALUES(1,'AC-78773C45','recue','',NULL,1798465645939);
-INSERT INTO "historique" VALUES(2,'AC-A59E563E','recue','',NULL,1798465645948);
-INSERT INTO "historique" VALUES(3,'AC-A62571DF','recue','',NULL,1798465645953);
-INSERT INTO "historique" VALUES(4,'AC-78773C45','en_cours','',1,1798465645994);
-INSERT INTO "historique" VALUES(5,'AC-78773C45','prete','',1,1798465645998);
-INSERT INTO "historique" VALUES(6,'AC-78773C45','prete','Paiement reçu (simulation)',NULL,1798465646002);
-INSERT INTO "historique" VALUES(7,'AC-A59E563E','a_completer','Pièces manquantes : Certificat médical de décès.',1,1798465646006);
+INSERT INTO "historique" VALUES(1,'AC-00000001','recue','Demande reçue',NULL,1798307066380);
+INSERT INTO "historique" VALUES(2,'AC-00000002','recue','Demande reçue',NULL,1798307066380);
+INSERT INTO "historique" VALUES(3,'AC-00000002','en_cours','Prise en charge',NULL,1798393466380);
+INSERT INTO "historique" VALUES(4,'AC-00000003','recue','Demande reçue',NULL,1798307066380);
+INSERT INTO "historique" VALUES(5,'AC-00000003','prete','Document prêt',NULL,1798479866380);
 CREATE TABLE paiements (
   id            INTEGER PRIMARY KEY,
   ref           TEXT NOT NULL UNIQUE REFERENCES demandes(ref),
@@ -73,7 +69,6 @@ CREATE TABLE paiements (
   transaction_id TEXT NOT NULL UNIQUE,
   paye_le       INTEGER NOT NULL
 );
-INSERT INTO "paiements" VALUES(1,'AC-78773C45',15,'M-Pesa','SIM-4BA38A2673AF1280',1798465646000);
 CREATE TABLE pieces (
   id            INTEGER PRIMARY KEY,
   ref           TEXT NOT NULL REFERENCES demandes(ref) ON DELETE CASCADE,
@@ -81,7 +76,6 @@ CREATE TABLE pieces (
   type          TEXT NOT NULL,
   contenu       BLOB NOT NULL
 );
-INSERT INTO "pieces" VALUES(1,'AC-78773C45','piece-fictive.pdf','application/pdf',X'255044462D312E3420666963746966');
 CREATE TABLE sessions (
   jeton         TEXT PRIMARY KEY,            -- empreinte SHA-256 du jeton
   agent_id      INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,

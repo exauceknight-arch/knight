@@ -40,6 +40,19 @@ async function compte() {
   } catch { zone.innerHTML = `<a href="connexion.html">Se connecter</a><a href="inscription.html">Créer un compte</a>`; }
 }
 
+// La cloche de notification : un document est prêt ou vous a été transféré.
+async function cloche() {
+  const zone = document.getElementById("cloche");
+  if (!zone) return;
+  let n = 0;
+  try { ({ nonLues: n } = await api("/api/compte/notifications")); } catch { zone.hidden = true; return; }
+  zone.hidden = false;
+  zone.innerHTML = `<a href="mon-compte.html" aria-label="Notifications" class="cloche${n ? " cloche-active" : ""}">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    ${n ? `<span class="pastille">${n > 9 ? "9+" : n}</span>` : ""}</a>`;
+}
+
 function inscription() {
   vue.innerHTML = `<h1>Créer un compte</h1>
     <p class="muted">Facultatif : une demande reste possible sans compte, avec votre numéro de suivi et votre téléphone.
@@ -71,9 +84,10 @@ async function monCompte() {
       <button id="deco" class="bouton" type="button">Se déconnecter</button></div>
     <h2>Mes demandes</h2>
     ${demandes.length ? demandes.map((d) => `<div class="carte"><strong>${esc(d.ref)}</strong> — ${esc(cat.documents[d.document].titre)}
-        <span class="statut ${d.statut}">${esc(cat.statuts[d.statut])}</span></div>`).join("")
+        <span class="statut ${d.statut}">${esc(cat.statuts[d.statut])}</span>${!d.vu_citoyen ? ' <span class="pastille">Nouveau</span>' : ""}</div>`).join("")
       : `<div class="carte"><p>Aucune demande pour l'instant.</p><p><a class="bouton" href="index.html#services">Faire une demande</a></p></div>`}`;
   document.getElementById("deco").onclick = async () => { await api("/api/compte/deconnexion", {}); location.href = "index.html"; };
+  if (demandes.some((d) => !d.vu_citoyen)) { await api("/api/compte/notifications/vues", {}); cloche(); }
 }
 
 function accueil() {
@@ -213,6 +227,7 @@ function verifier(code = "") {
 function afficher() {
   const page = document.body.dataset.page;
   compte();
+  cloche();
   if (page === "suivi") suivi();
   else if (page === "verifier") verifier(new URLSearchParams(location.search).get("code") || "");
   else if (page === "inscription") inscription();

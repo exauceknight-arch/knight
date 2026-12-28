@@ -106,7 +106,17 @@
     if (chemin === "/api/compte/moi") { const c = citoyenConnecte(); return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone } }; }
     if (chemin === "/api/compte/demandes") {
       const c = citoyenConnecte();
-      return { demandes: l.filter((d) => d.citoyenEmail === c.email).map((d) => ({ ref: d.ref, document: d.document, statut: d.statut, date_limite: d.date_limite, paye_le: d.paye_le || null, creee_le: d.creee_le })) };
+      return { demandes: l.filter((d) => d.citoyenEmail === c.email).map((d) => ({ ref: d.ref, document: d.document, statut: d.statut, date_limite: d.date_limite, paye_le: d.paye_le || null, creee_le: d.creee_le, vu_citoyen: d.vuCitoyen !== false ? 1 : 0 })) };
+    }
+    if (chemin === "/api/compte/notifications") {
+      const c = citoyenConnecte();
+      return { nonLues: l.filter((d) => d.citoyenEmail === c.email && d.vuCitoyen === false).length };
+    }
+    if (chemin === "/api/compte/notifications/vues") {
+      const c = citoyenConnecte();
+      l.forEach((d) => { if (d.citoyenEmail === c.email) d.vuCitoyen = true; });
+      ecrire(l);
+      return {};
     }
     if (chemin === "/api/verifier") {
       const d = l.find((x) => x.paye_le && x.acte.code === String(b.code).trim().toUpperCase()) || echec(404, "Aucun document de ce navigateur ne correspond à ce code");
@@ -138,6 +148,7 @@
         Object.assign(d, { informations: i, acte });
       }
       d.statut = b.statut;
+      if (["prete", "delivree"].includes(b.statut) && d.citoyenEmail) d.vuCitoyen = false;
       noter(d, b.statut, message, agent().nom);
       return fin(vueAgent(d));
     }
