@@ -11,19 +11,20 @@ function remplacer(s, ancien, nouveau) {
 }
 fs.mkdirSync(path.join(racine, "en-ligne"), { recursive: true });
 
-for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serveur.js", "site/drapeau.svg"]) ecrire(path.basename(f), lire(f));
+for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serveur.js", "site/drapeau.svg", "site/manifest.webmanifest", "site/sw.js", "site/installer.js"]) ecrire(path.basename(f), lire(f));
+for (const f of ["site/icone-192.png", "site/icone-512.png"]) fs.writeFileSync(path.join(racine, "en-ligne", path.basename(f)), fs.readFileSync(path.join(racine, f)));
 ecrire("style.css", remplacer(lire("site/style.css"), "url(/drapeau.svg)", "url(drapeau.svg)"));
 
 const NOTE = '<p>Version en ligne : les données restent dans votre navigateur. Utilisez des noms fictifs. </p>';
 // Numéro de version ajouté aux fichiers, pour que les navigateurs ne gardent pas l'ancien.
 const V = Date.now().toString(36);
 const script = (x) => `<script src="${x}?v=${V}"></script>`;
-for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte"]) {
+for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte", "comptes"]) {
   let s = lire(`site/${page}.html`);
   s = s.replace(/ *<img src="armoiries\.jpg"[^\n]*\n/, "");
   s = remplacer(s, '<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="robots" content="noindex, nofollow">');
   s = remplacer(s, 'href="style.css"', `href="style.css?v=${V}"`);
-  s = remplacer(s, "démonstration</p></footer>", `démonstration</p>${NOTE}</footer>`);
+  s = remplacer(s, '<span id="installer" hidden>', `${NOTE}<span id="installer" hidden>`);
   s = s.replace('<strong id="commune">Administration commune</strong>', '<strong id="commune">Commune de démonstration</strong>');
   const fichiers = ["documents.js", "modeles.js", "faux-serveur.js", page === "agent" ? "agent.js" : "citoyen.js"];
   s = s.replace(/  <script src="modeles\.js"><\/script>\n  <script src="citoyen\.js"><\/script>|  <script src="agent\.js"><\/script>/, "  " + fichiers.map(script).join("\n  "));

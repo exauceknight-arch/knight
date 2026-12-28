@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comptes administrateurs — Administration commune</title>
   <link rel="icon" href="drapeau.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a3d91">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-page="comptes">
@@ -28,7 +30,7 @@
         <p class="erreur"></p><button>Créer le compte</button></form></div>
     <div id="liste"></div>
   </main>
-  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration</p></footer>
+  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration<br><span id="installer" hidden>— <button id="boutonInstaller" type="button">Installer l'application</button></span></p></footer>
   <script>
     fetch("/api/agent/identite").then((r) => r.ok ? r.json() : Promise.reject())
       .then((i) => { if (!i.agent.principal) location.href = "agent.html"; })
@@ -73,5 +75,6 @@
     };
     charger();
   </script>
+  <script src="installer.js"></script>
 </body>
 </html>
