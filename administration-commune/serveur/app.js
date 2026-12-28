@@ -11,7 +11,7 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"], "/style.css": ["style.css", "text/css"],
-  "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
+  "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
 const SIGNATURES = { "application/pdf": "25504446", "image/jpeg": "ffd8ff", "image/png": "89504e47" };
@@ -147,7 +147,8 @@ function creerServeur(db, { commune = "Commune de démonstration" } = {}) {
       if (!d.acte) throw new Erreur(409, "Le document n'est pas prêt");
       if (!d.paye_le) throw new Erreur(402, "Paiement requis");
       if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", "Document téléchargé"); }
-      return { binaire: pdf.document(JSON.parse(d.acte)), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+      const image = path.join(SITE, "armoiries.jpg");
+      return { binaire: pdf.document(JSON.parse(d.acte), { armoiries: fs.existsSync(image) ? fs.readFileSync(image) : null }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
     },
 
     "POST /api/verifier": async (req) => {
@@ -231,8 +232,8 @@ function creerServeur(db, { commune = "Commune de démonstration" } = {}) {
     try {
       const url = new URL(req.url, "http://localhost");
       const page = req.method === "GET" && Object.hasOwn(PAGES, url.pathname) && PAGES[url.pathname];
-      if (page) {
-        res.writeHead(200, { ...entetes, "Content-Type": `${page[1]}; charset=utf-8` });
+      if (page && fs.existsSync(path.join(SITE, page[0]))) {
+        res.writeHead(200, { ...entetes, "Content-Type": page[1].startsWith("text/") ? `${page[1]}; charset=utf-8` : page[1] });
         return res.end(fs.readFileSync(path.join(SITE, page[0])));
       }
       const route = routes[`${req.method} ${url.pathname}`];

@@ -28,9 +28,11 @@ const champ = (c) => `<label>${esc(c.label)}${c.requis ? " *" : ""}${c.choix
 const base64 = (f) => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1]); l.onerror = ko; l.readAsDataURL(f); });
 
 function accueil() {
-  vue.innerHTML = `<h1>Vos documents sans vous déplacer</h1>
+  vue.innerHTML = `<section class="une"><h1>Vos documents sans vous déplacer</h1>
     <p>Demandez, suivez, payez et recevez votre document en PDF.</p>
-    <div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
+    <a class="bouton" href="#demande">Faire une demande</a></section>
+    <ol class="etapes"><li>Demande en ligne</li><li>Traitement par la commune</li><li>Paiement</li><li>Document en PDF</li></ol>
+    <h2>Nos services en ligne</h2><div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
       <h3>${esc(d.titre)}</h3><p>${esc(cat.services[d.service].titre)}<br>${d.tarif} FC · ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
       <a href="#demande/${id}">Demander</a></div>`).join("")}</div>`;
 }
