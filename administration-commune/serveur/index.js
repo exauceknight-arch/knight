@@ -12,7 +12,7 @@ if (process.env.DEMO === "1" && !db.prepare("SELECT 1 FROM agents").get()) {
   creerAgent(db, { email: "population@demo.local", nom: "Agent population (démo)", service: "population", motDePasse: "demo-commune" });
 }
 
-creerServeur(db, { commune: process.env.COMMUNE, bourgmestre: process.env.BOURGMESTRE }).listen(port, process.env.HOTE || "127.0.0.1", () => {
+creerServeur(db, { commune: process.env.COMMUNE, bourgmestre: process.env.BOURGMESTRE, urlPublique: process.env.URL_PUBLIQUE || `http://localhost:${port}` }).listen(port, process.env.HOTE || "127.0.0.1", () => {
   console.log(`Citoyens : http://localhost:${port}/`);
   console.log(`Agents   : http://localhost:${port}/agent`);
 });

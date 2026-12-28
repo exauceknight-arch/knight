@@ -1,5 +1,6 @@
 // Génération du document au format PDF (une page A4), sans dépendance externe.
 "use strict";
+const qrcode = require("./vendor/qrcode"); // licence MIT, K. Arase
 
 // Caractères de WinAnsiEncoding situés hors de Latin-1.
 const WIN = { "€": 0x80, "…": 0x85, "Œ": 0x8c, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "–": 0x96, "—": 0x97, "œ": 0x9c };
@@ -55,7 +56,7 @@ function assembler(contenu) {
  * acte : { titre, commune, service, responsable, signataire, delivre_at, ref, code, lignes: [[libellé, valeur]] }
  * specimen : filigrane obligatoire tant que la solution n'est pas officiellement en service.
  */
-function document(acte, { specimen = true } = {}) {
+function document(acte, { specimen = true, lien = null } = {}) {
   const c = [];
   const ecrire = (x, y, s, taille = 11, gras = false) => c.push(`BT /${gras ? "F2" : "F1"} ${taille} Tf ${x} ${y} Td (${texte(s)}) Tj ET`);
   c.push("q 0.957 0.937 0.914 rg 0 0 595 842 re f Q");
@@ -66,6 +67,19 @@ function document(acte, { specimen = true } = {}) {
   ecrire(68, 808, "RÉPUBLIQUE DÉMOCRATIQUE DU CONGO", 10, true);
   ecrire(68, 794, "VILLE", 15, true);
   ecrire(68, 776, "DE KINSHASA", 15, true);
+  // QR code : lien vers la page qui affiche le document enregistré dans la base.
+  if (lien) {
+    const qr = qrcode(0, "M");
+    qr.addData(lien);
+    qr.make();
+    const n = qr.getModuleCount(), m = 84 / n;
+    c.push("q 1 g 447 739 100 100 re f Q");
+    c.push("q 0 g");
+    for (let l = 0; l < n; l++) for (let k = 0; k < n; k++) {
+      if (qr.isDark(l, k)) c.push(`${(455 + k * m).toFixed(2)} ${(831 - (l + 1) * m).toFixed(2)} ${m.toFixed(2)} ${m.toFixed(2)} re f`);
+    }
+    c.push("Q");
+  }
   ecrire(56, 738, acte.commune, 11, true);
   ecrire(56, 724, acte.service, 11, true);
   const taille = acte.titre.length > 40 ? 13 : 16;
@@ -96,7 +110,7 @@ function document(acte, { specimen = true } = {}) {
   ecrire(56, 118, `Dossier validé par : ${acte.signataire}`, 9);
   c.push("0.5 w 56 100 m 539 100 l S");
   ecrire(56, 82, `Code de vérification : ${acte.code}`, 11, true);
-  ecrire(56, 66, "Vérifiez ce document sur le site de la commune, rubrique « Vérifier un document ».", 9);
+  ecrire(56, 66, "Scannez le QR code, ou saisissez ce code sur le site de la commune, rubrique « Vérifier un document ».", 9);
   return assembler(c.join("\n"));
 }
 

@@ -27,6 +27,14 @@ Réglages : `PORT`, `COMMUNE` (nom affiché, ex. « Commune de Lemba »), `BOURG
 imprimé sur l'attestation de naissance), `BASE` (fichier de la base), `HOTE`
 (par défaut `127.0.0.1`, accessible seulement depuis votre ordinateur).
 
+### Scanner le QR code avec un téléphone
+
+Le téléphone et l'ordinateur doivent être sur le même Wi-Fi. Remplacez `192.168.1.20`
+par l'adresse de votre ordinateur. Créez d'abord vos propres comptes dans une base
+séparée : n'utilisez pas les comptes de démonstration sur un réseau.
+
+`HOTE=0.0.0.0 URL_PUBLIQUE=http://192.168.1.20:3000 BASE=donnees/reseau.sqlite npm start`
+
 Tests : `npm test`
 
 ## Contenu

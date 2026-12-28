@@ -42,7 +42,7 @@ test("parcours complet : demande, pièces manquantes, prêt, paiement, PDF, vér
   assert.equal((await api("/api/paiement", { ...acces, operateur: "M-Pesa" })).code, 200);
   const doc = await api("/api/pdf", acces);
   assert.equal(doc.data.subarray(0, 5).toString(), "%PDF-");
-  assert.equal((await api("/api/verifier", { code: pret.data.code })).data.personne, "Personne Exemple");
+  assert.equal((await api("/api/verifier", { code: pret.data.code })).data.paragraphes[0].includes("Personne Exemple"), true);
   assert.equal((await api("/api/suivi", acces)).data.statut, "delivree");
 });
 

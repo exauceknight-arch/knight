@@ -80,10 +80,15 @@ function apercu(choix, saisie) {
     if (choix === "bonne-vie") titre = "Certificat de bonne conduite, vie et mœurs et de civisme";
     paragraphes = texte.split("\n");
   }
+  return page(titre, cat.commune, cat.services[d.service].titre, paragraphes);
+}
+
+// Une page A4 du document, pour l'aperçu et pour l'affichage après un scan.
+function page(titre, commune, service, paragraphes, pied = "") {
   return `<div class="ville"><small>République Démocratique du Congo</small>VILLE<br>DE KINSHASA</div>
-    <p><strong>${esc(cat.commune)}<br>${esc(cat.services[d.service].titre)}</strong></p>
+    <p><strong>${esc(commune)}<br>${esc(service)}</strong></p>
     <h3>${esc(titre)}</h3>${paragraphes.map((p) => `<p>${esc(p)}</p>`).join("")}
-    <p class="signature">Signature et sceau de la commune</p><span class="specimen">SPÉCIMEN</span>`;
+    <div class="bas">${pied}<p class="signature">Signature et sceau de la commune</p></div><span class="specimen">SPÉCIMEN</span>`;
 }
 
 async function suivi() {
@@ -128,18 +133,24 @@ function montrer(d) {
   });
 }
 
-function verifier() {
-  vue.innerHTML = `<h1>Vérifier un document</h1><form id="f" class="carte">
-    <label>Code imprimé sur le PDF <input name="code" required></label><p class="erreur"></p><button>Vérifier</button><p id="r"></p></form>`;
-  envoyer("f", async () => {
-    document.getElementById("r").textContent = "";
+// Page ouverte par le QR code (#verifier/CODE) ou par la saisie du code.
+function verifier(code = "") {
+  vue.innerHTML = `<div class="non-imprime"><h1>Vérifier un document</h1><form id="f" class="carte">
+    <label>Code imprimé sur le PDF <input name="code" required value="${esc(code)}"></label><p class="erreur"></p><button>Vérifier</button></form></div><div id="r"></div>`;
+  const chercher = async () => {
+    const zone = document.getElementById("r");
+    zone.innerHTML = "";
     const d = await api("/api/verifier", form("f"));
-    document.getElementById("r").textContent = `Document enregistré : ${d.document}, ${d.personne}, ${d.commune}, le ${jour(d.date)}.`;
-  });
+    zone.innerHTML = `<p class="info non-imprime">✔ Ce document est enregistré dans la base de la démonstration. Comparez-le avec la feuille présentée.</p>
+      <div class="feuille">${page(d.titre, d.commune, d.service, d.paragraphes,
+        `<p>Fait le ${jour(d.date)}<br><strong>${esc(d.responsable)}</strong><br>Référence : ${esc(d.ref)}<br>Code : ${esc(d.code)}</p>`)}</div>`;
+  };
+  envoyer("f", chercher);
+  if (code) chercher().catch((e) => { document.querySelector("#f .erreur").textContent = e.message; });
 }
 
 function router() {
-  const [page, choix] = location.hash.slice(1).split("/");
-  ({ demande: () => demande(choix), suivi, verifier }[page] || accueil)();
+  const [nom, choix] = location.hash.slice(1).split("/");
+  ({ demande: () => demande(choix), suivi, verifier: () => verifier(choix) }[nom] || accueil)();
 }
 api("/api/catalogue").then((c) => { cat = c; document.getElementById("commune").textContent = c.commune; addEventListener("hashchange", router); router(); });

@@ -59,7 +59,7 @@ function corps(req) {
   });
 }
 
-function creerServeur(db, { commune = "Commune de démonstration", bourgmestre = "" } = {}) {
+function creerServeur(db, { commune = "Commune de démonstration", bourgmestre = "", urlPublique = "http://localhost:3000" } = {}) {
   const echecs = new Map();
   const trouver = (ref) => db.prepare("SELECT * FROM demandes WHERE ref = ?").get(String(ref || "").trim().toUpperCase());
   const historique = (ref, statut, message = "", agent = null) =>
@@ -148,7 +148,8 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (!d.acte) throw new Erreur(409, "Le document n'est pas prêt");
       if (!d.paye_le) throw new Erreur(402, "Paiement requis");
       if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", "Document téléchargé"); }
-      return { binaire: pdf.document(JSON.parse(d.acte)), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+      const acte = JSON.parse(d.acte);
+      return { binaire: pdf.document(acte, { lien: `${urlPublique}/#verifier/${acte.code}` }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
     },
 
     "POST /api/verifier": async (req) => {
@@ -156,7 +157,10 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       const d = db.prepare("SELECT * FROM demandes WHERE code = ? AND paye_le IS NOT NULL").get(texte(b.code, "code").toUpperCase());
       if (!d) throw new Erreur(404, "Aucun document ne correspond à ce code");
       const acte = JSON.parse(d.acte);
-      return { document: acte.titre, personne: acte.lignes[0][1], commune: acte.commune, date: acte.delivre_at };
+      return {
+        titre: acte.titre, commune: acte.commune, service: acte.service, responsable: acte.responsable, date: acte.delivre_at,
+        ref: acte.ref, code: acte.code, paragraphes: acte.texte ? acte.texte.split("\n") : acte.lignes.map(([l, v]) => `${l} : ${v || "—"}`)
+      };
     },
 
     "POST /api/agent/connexion": async (req) => {
