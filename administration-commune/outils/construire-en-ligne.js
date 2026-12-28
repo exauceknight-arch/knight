@@ -26,7 +26,7 @@ for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifi
   s = remplacer(s, 'href="style.css"', `href="style.css?v=${V}"`);
   s = remplacer(s, '<span id="installer" hidden>', `${NOTE}<span id="installer" hidden>`);
   s = s.replace('<strong id="commune">Administration commune</strong>', '<strong id="commune">Commune de démonstration</strong>');
-  const fichiers = ["documents.js", "modeles.js", "faux-serveur.js", page === "agent" ? "agent.js" : "citoyen.js"];
+const fichiers = ["documents.js", "modeles.js", "faux-serveur.js", page === "agent" ? "agent.js" : "citoyen.js"];
   s = s.replace(/  <script src="modeles\.js"><\/script>\n  <script src="citoyen\.js"><\/script>|  <script src="agent\.js"><\/script>/, "  " + fichiers.map(script).join("\n  "));
   ecrire(`${page}.html`, s);
 }
@@ -43,5 +43,8 @@ ecrire("citoyen.js", c);
 
 let a = lire("site/agent.js");
 a = remplacer(a, '`<li><a href="/api/agent/piece?id=${p.id}">${esc(p.nom)}</a></li>`', '`<li>${esc(p.nom)}</li>`');
+a = remplacer(a,
+  '<p><a class="bouton" href="/api/agent/pdf?ref=${esc(d.ref)}" target="_blank">Télécharger le document, pour le transférer au citoyen</a></p>',
+  '<p class="muted">Version en ligne : demandez au citoyen d\'ouvrir « Vérifier un document » avec son code pour obtenir le document.</p>');
 ecrire("agent.js", a);
 console.log("en-ligne/ construit");

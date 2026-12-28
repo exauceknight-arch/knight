@@ -52,6 +52,7 @@ function detail(d) {
     <h3>Pièces reçues</h3>${d.pieces.length ? `<ul>${d.pieces.map((p) => `<li><a href="/api/agent/piece?id=${p.id}">${esc(p.nom)}</a></li>`).join("")}</ul>` : "<p>Aucune.</p>"}
     <h3>Informations à vérifier</h3><form id="infos">${doc.champs.map(saisie).join("")}</form>
     <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])} ${esc(h.message)}${h.agent ? ` — ${esc(h.agent)}` : ""}</li>`).join("")}</ul>
+    ${["prete", "delivree"].includes(d.statut) ? `<p><a class="bouton" href="/api/agent/pdf?ref=${esc(d.ref)}" target="_blank">Télécharger le document, pour le transférer au citoyen</a></p>` : ""}
     ${t.length ? `<h3>Décision</h3>
       ${t.includes("a_completer") ? `<p>Pièces manquantes :</p>${doc.pieces.map((p) => `<label class="case"><input type="checkbox" name="manque" value="${esc(p)}">${esc(p)}</label>`).join("")}` : ""}
       <label>Message au citoyen <textarea id="message"></textarea></label><p class="erreur"></p>

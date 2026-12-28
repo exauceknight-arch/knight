@@ -30,7 +30,7 @@
         <p class="erreur"></p><button>Créer le compte</button></form></div>
     <div id="liste"></div>
   </main>
-  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration<br><span id="installer" hidden>— <button id="boutonInstaller" type="button">Installer l'application</button></span></p></footer>
+  <footer><div class="drapeau"></div><p>République Démocratique du Congo<br><span id="installer" hidden>— <button id="boutonInstaller" type="button">Installer l'application</button></span></p></footer>
   <script>
     fetch("/api/agent/identite").then((r) => r.ok ? r.json() : Promise.reject())
       .then((i) => { if (!i.agent.principal) location.href = "agent.html"; })

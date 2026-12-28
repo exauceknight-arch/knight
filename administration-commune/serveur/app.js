@@ -307,6 +307,15 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
 
     "GET /api/agent/demande": (req, url) => vueAgent(duService(agentConnecte(req), url.searchParams.get("ref"))),
 
+    "GET /api/agent/pdf": (req, url) => {
+      const a = agentConnecte(req);
+      const d = duService(a, url.searchParams.get("ref"));
+      if (!d.acte) throw new Erreur(409, "Le document n'est pas encore prêt");
+      if (d.statut === "prete") { changer(d.ref, "delivree"); historique(d.ref, "delivree", `Document téléchargé par ${a.nom}, à transférer au citoyen`, a.id); }
+      const acte = JSON.parse(d.acte);
+      return { binaire: pdf.document(acte, { lien: `${urlPublique}/verifier.html?code=${acte.code}` }), type: "application/pdf", nom: `${d.document}-${d.ref}.pdf` };
+    },
+
     "GET /api/agent/piece": (req, url) => {
       const a = agentConnecte(req);
       const p = db.prepare("SELECT * FROM pieces WHERE id = ?").get(Number(url.searchParams.get("id")));
