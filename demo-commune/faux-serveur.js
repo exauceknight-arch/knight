@@ -80,6 +80,7 @@
       return { agent: AGENTS[b.email] };
     }
     if (chemin === "/api/agent/deconnexion") { sessionStorage.removeItem(CLE); return { ok: true }; }
+    if (chemin === "/api/agent/identite") return { agent: agent() };
     if (chemin === "/api/agent/demandes") return { agent: agent(), demandes: l.filter(voit) };
     if (chemin === "/api/agent/demande") return vueAgent(duService(l, q.get("ref")));
     if (chemin === "/api/agent/statut") {

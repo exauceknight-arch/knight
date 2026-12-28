@@ -30,6 +30,51 @@ const champ = (c) => `<label>${esc(c.label)}${c.requis ? " *" : ""}${c.choix
   : `<input name="${c.id}" type="${c.type || "text"}" ${c.requis ? "required" : ""}>`}</label>`;
 const base64 = (f) => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result.split(",")[1]); l.onerror = ko; l.readAsDataURL(f); });
 
+// Le lien « Mon compte » / « Créer un compte » dans le menu, selon la connexion.
+async function compte() {
+  const zone = document.getElementById("compte");
+  try {
+    const { citoyen } = await api("/api/compte/moi");
+    zone.innerHTML = `<a href="mon-compte.html">${esc(citoyen.nom.split(" ")[0])}</a>`;
+  } catch { zone.innerHTML = `<a href="connexion.html">Se connecter</a><a href="inscription.html">Créer un compte</a>`; }
+}
+
+function inscription() {
+  vue.innerHTML = `<h1>Créer un compte</h1>
+    <p class="muted">Facultatif : une demande reste possible sans compte, avec votre numéro de suivi et votre téléphone.
+      Un compte retrouve vos demandes automatiquement.</p>
+    <form id="f" class="carte"><label>Nom complet <input name="nom" required></label>
+      <label>E-mail <input name="email" type="email" required autocomplete="username"></label>
+      <label>Téléphone <input name="telephone" type="tel" required></label>
+      <label>Mot de passe (8 caractères au minimum) <input name="motDePasse" type="password" required minlength="8" autocomplete="new-password"></label>
+      <p class="erreur"></p><button>Créer mon compte</button></form>
+    <p>Déjà un compte ? <a href="connexion.html">Se connecter</a></p>`;
+  envoyer("f", async () => { await api("/api/compte/inscription", form("f")); location.href = "mon-compte.html"; });
+}
+
+function connexionCompte() {
+  vue.innerHTML = `<h1>Se connecter</h1>
+    <form id="f" class="carte"><label>E-mail <input name="email" type="email" required autocomplete="username"></label>
+      <label>Mot de passe <input name="motDePasse" type="password" required autocomplete="current-password"></label>
+      <p class="erreur"></p><button>Se connecter</button></form>
+    <p>Pas encore de compte ? <a href="inscription.html">En créer un</a></p>`;
+  envoyer("f", async () => { await api("/api/compte/connexion", form("f")); location.href = "mon-compte.html"; });
+}
+
+async function monCompte() {
+  let r;
+  try { r = await api("/api/compte/moi"); } catch { return location.href = "connexion.html"; }
+  const { demandes } = await api("/api/compte/demandes");
+  vue.innerHTML = `<h1>Mon compte</h1>
+    <div class="carte"><p><strong>${esc(r.citoyen.nom)}</strong><br>${esc(r.citoyen.email)}<br>${esc(r.citoyen.telephone)}</p>
+      <button id="deco" class="bouton" type="button">Se déconnecter</button></div>
+    <h2>Mes demandes</h2>
+    ${demandes.length ? demandes.map((d) => `<div class="carte"><strong>${esc(d.ref)}</strong> — ${esc(cat.documents[d.document].titre)}
+        <span class="statut ${d.statut}">${esc(cat.statuts[d.statut])}</span></div>`).join("")
+      : `<div class="carte"><p>Aucune demande pour l'instant.</p><p><a class="bouton" href="index.html#services">Faire une demande</a></p></div>`}`;
+  document.getElementById("deco").onclick = async () => { await api("/api/compte/deconnexion", {}); location.href = "index.html"; };
+}
+
 function accueil() {
   vue.innerHTML = `<section class="une"><h1>Vos documents sans vous déplacer</h1>
     <p>Demandez, suivez, payez et recevez votre document en PDF.</p>
@@ -43,7 +88,7 @@ function accueil() {
     <h2>Comment ça marche</h2>
     <ol class="etapes"><li>Demande en ligne</li><li>Traitement par la commune</li><li>Paiement</li><li>Document en PDF</li></ol>
     <h2 id="services">Nos services en ligne</h2><div class="grille">${Object.entries(cat.documents).map(([id, d]) => `<div class="carte">
-      <h3>${esc(d.titre)}</h3><p>${esc(cat.services[d.service].titre)}<br>${d.tarif} FC · ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
+      <h3>${esc(d.titre)}</h3><p>${esc(cat.services[d.service].titre)}<br>$${d.tarif} · ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
       <a class="bouton" href="${id}.html">Demander</a></div>`).join("")}</div>`;
   vue.querySelector(".une .bouton").onclick = (e) => { e.preventDefault(); document.getElementById("services").scrollIntoView({ behavior: "smooth" }); };
 }
@@ -61,7 +106,7 @@ function merci(d) {
 function demande(choix) {
   const d = cat.documents[choix];
   vue.innerHTML = `<h1>${esc(d.titre)}</h1>
-    <p>${d.tarif} FC · réponse sous ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
+    <p>$${d.tarif} · réponse sous ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
     ${d ? `<div class="carte"><p class="info">Traité par le ${esc(cat.services[d.service].titre.toLowerCase())}.
       Pièces à préparer (à envoyer après la demande) : ${d.pieces.map(esc).join(" ; ")}.</p>
       <form id="infos">${d.champs.filter((c) => !c.agent).map(champ).join("")}</form>
@@ -131,7 +176,7 @@ function montrer(d) {
     ${dernier ? `<p class="info">${esc(dernier.message)}</p>` : ""}
     ${ouvert ? `<form id="piece"><label>Envoyer une pièce (PDF, JPEG ou PNG, 5 Mo maximum) — ${d.pieces} envoyée(s)
       <input type="file" name="fichier" accept=".pdf,.jpg,.jpeg,.png" required></label><p class="erreur"></p><button>Envoyer</button></form>` : ""}
-    ${d.statut === "prete" && !d.paye ? `<form id="payer"><p>Votre document est prêt. Montant : <strong>${doc.tarif} FC</strong></p>
+    ${d.statut === "prete" && !d.paye ? `<form id="payer"><p>Votre document est prêt. Montant : <strong>$${doc.tarif}</strong></p>
       <p class="info">Démonstration : aucun argent n'est débité.</p>
       <label>Moyen de paiement <select name="operateur">${cat.operateurs.map((o) => `<option>${esc(o)}</option>`).join("")}</select></label>
       <p class="erreur"></p><button>Payer</button></form>` : ""}
@@ -166,8 +211,12 @@ function verifier(code = "") {
 // Chaque page HTML indique ce qu'elle affiche (data-page).
 function afficher() {
   const page = document.body.dataset.page;
+  compte();
   if (page === "suivi") suivi();
   else if (page === "verifier") verifier(new URLSearchParams(location.search).get("code") || "");
+  else if (page === "inscription") inscription();
+  else if (page === "connexion") connexionCompte();
+  else if (page === "mon-compte") monCompte();
   else if (Object.hasOwn(cat.documents, page)) demande(page);
   else accueil();
 }
