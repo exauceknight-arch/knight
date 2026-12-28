@@ -48,6 +48,14 @@ Tests : `npm test`
 Lancer l'application sur la base d'exemple (copiez-la d'abord pour la garder intacte) :
 `BASE=base-de-donnees/commune-exemple.sqlite npm start`
 
+## Programme Java (facultatif)
+
+Avec Java 11 ou plus récent, l'application étant lancée :
+
+`java java/VerifierDocument.java CODE`
+
+Il affiche le titre, la commune, le service et la référence du document.
+
 ## Contenu
 
 | Dossier | Rôle |
