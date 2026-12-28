@@ -6,7 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Se connecter — Administration commune</title>
   <link rel="icon" href="drapeau.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=my7c1ctl">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a3d91">
+  <link rel="stylesheet" href="style.css?v=my7ce0sw">
 </head>
 <body data-page="connexion">
   <div class="bandeau-demo">Démonstration — ce site n'est pas un site officiel de l'État</div>
@@ -20,10 +22,11 @@
   </header>
   <nav><a href="./">Accueil</a><a href="naissance.html" aria-current="page">Attestation de naissance</a><a href="deces.html">Acte de décès</a><a href="bonne-vie.html">Bonne vie et mœurs</a><a href="suivi.html">Suivre ma demande</a><a href="verifier.html">Vérifier un document</a><a href="agent.html">Espace agents</a></nav>
   <main id="vue"></main>
-  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration</p><p>Version en ligne : les données restent dans votre navigateur. Utilisez des noms fictifs. </p></footer>
-  <script src="documents.js?v=my7c1ctl"></script>
-  <script src="modeles.js?v=my7c1ctl"></script>
-  <script src="faux-serveur.js?v=my7c1ctl"></script>
-  <script src="citoyen.js?v=my7c1ctl"></script>
+  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration<br><p>Version en ligne : les données restent dans votre navigateur. Utilisez des noms fictifs. </p><span id="installer" hidden>— <button id="boutonInstaller" type="button">Installer l'application</button></span></p></footer>
+  <script src="documents.js?v=my7ce0sw"></script>
+  <script src="modeles.js?v=my7ce0sw"></script>
+  <script src="faux-serveur.js?v=my7ce0sw"></script>
+  <script src="citoyen.js?v=my7ce0sw"></script>
+  <script src="installer.js"></script>
 </body>
 </html>
