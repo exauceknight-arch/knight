@@ -1,5 +1,6 @@
 "use strict";
 const vue = document.getElementById("vue");
+// Échappe tout texte avant affichage, contre les failles XSS (vol de session).
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const jour = (ms) => new Date(ms).toLocaleDateString("fr-FR");
 const form = (id) => Object.fromEntries(new FormData(document.getElementById(id)));

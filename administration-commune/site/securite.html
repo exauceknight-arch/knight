@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sécurité de vos données — Administration commune</title>
+  <link rel="icon" href="drapeau.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="securite">
+  <div class="bandeau-demo">Démonstration — ce site n'est pas un site officiel de l'État</div>
+  <div class="drapeau"></div>
+  <header class="entete">
+    <img class="flag" src="drapeau.svg" alt="Drapeau de la RDC">
+    <div><span class="pays">République Démocratique du Congo</span>
+      <span>Ville de Kinshasa</span>
+      <strong id="commune">Administration commune</strong></div>
+    <span class="devise">Justice · Paix · Travail</span>
+  </header>
+  <nav><a href="./">Accueil</a><a href="naissance.html">Attestation de naissance</a><a href="deces.html">Acte de décès</a><a href="bonne-vie.html">Bonne vie et mœurs</a><a href="suivi.html">Suivre ma demande</a><a href="securite.html" aria-current="page">Sécurité</a><a href="verifier.html">Vérifier un document</a><a href="agent.html">Espace agents</a></nav>
+  <main>
+    <h1>Comment vos données sont protégées</h1>
+    <div class="carte">
+      <h2>Le risque : le vol de session</h2>
+      <p>Quand un agent se connecte, le site lui donne un jeton (un cookie de session), pour ne pas lui
+        redemander son mot de passe à chaque page. Si ce jeton est volé, quelqu'un d'autre peut utiliser
+        son compte sans connaître son mot de passe.</p>
+      <p>Un moyen courant de voler ce jeton est la faille <strong>XSS</strong> (« cross-site scripting ») :
+        un site mal protégé accepte du code caché dans un champ ou dans un lien ; ce code s'exécute dans
+        le navigateur de la victime et envoie son jeton à l'attaquant, sans que rien ne soit visible.</p>
+      <h2>Ce que fait cette application</h2>
+      <ul class="list check">
+        <li>Le jeton de session est marqué <code>HttpOnly</code> : aucun code exécuté dans la page ne peut le lire.</li>
+        <li>Il est aussi marqué <code>SameSite=Strict</code> : il n'est pas envoyé si la demande vient d'un autre site.</li>
+        <li>Tout texte affiché est échappé avant d'être inséré dans une page.</li>
+        <li>Les champs du formulaire refusent les caractères utilisés pour injecter du code.</li>
+        <li>Un agent se déconnecte pour annuler son jeton, et ne garde pas sa session ouverte sur un appareil partagé.</li>
+      </ul>
+      <p class="muted">Avant une mise en service réelle, cette application devrait passer un audit de sécurité
+        indépendant, en plus de ces protections.</p>
+    </div>
+  </main>
+  <footer><div class="drapeau"></div><p>Administration commune — Service de l'état civil et service de la population<br>Prototype présenté à titre de démonstration</p></footer>
+</body>
+</html>

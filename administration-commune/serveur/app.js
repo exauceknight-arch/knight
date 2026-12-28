@@ -12,7 +12,7 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
-  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
+  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
@@ -24,10 +24,13 @@ const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const hexa = (n) => crypto.randomBytes(n).toString("hex").toUpperCase();
 const chiffres = (s) => String(s || "").replace(/\D/g, "");
 
+// Les caractères utilisés pour injecter du code (XSS) ne sont jamais acceptés dans un champ.
+const SUSPECT = /<|>|javascript:/i;
 function texte(v, nom, requis = true, max = 200) {
   const s = typeof v === "string" ? v.trim() : "";
   if (requis && !s) throw new Erreur(400, `Champ obligatoire : ${nom}`);
   if (s.length > max) throw new Erreur(400, `Champ trop long : ${nom}`);
+  if (SUSPECT.test(s)) throw new Erreur(400, `Caractères non autorisés : ${nom}`);
   return s;
 }
 function lireChamps(doc, source, agent) {
