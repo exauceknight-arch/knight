@@ -1,4 +1,4 @@
-# Léopard Express — clients, livreurs et administration
+# Leopard Express — clients, livreurs et administration
 
 PHP 8.1+ (PDO SQLite, mbstring) et Bootstrap 5, inclus dans le dossier : rien d'autre à installer.
 

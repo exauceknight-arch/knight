@@ -21,7 +21,7 @@ function traiter(string $action): void
             [post('prenom'), post('nom'), $tel, post('email'), password_hash($mdp, PASSWORD_DEFAULT), time()]);
         session_regenerate_id(true);
         $_SESSION['uid'] = (int) db()->lastInsertId();
-        flash('Bienvenue chez Léopard Express !');
+        flash('Bienvenue chez Leopard Express !');
         redirect('accueil');
     }
     if ($action === 'connexion') {

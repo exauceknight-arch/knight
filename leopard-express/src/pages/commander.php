@@ -32,7 +32,7 @@ $communes = function (string $nom) use ($m) {
     <?php $communes('dest_commune') ?>
     <input class="form-control" name="dest_adresse" value="<?= $v('dest_adresse') ?>" placeholder="Adresse complète, quartier" required>
     <input class="form-control" name="dest_repere" value="<?= $v('dest_repere') ?>" placeholder="Point de repère">
-    <label class="form-label mb-0">Zone tarifaire <small class="text-secondary">(confirmée par Léopard Express)</small>
+    <label class="form-label mb-0">Zone tarifaire <small class="text-secondary">(confirmée par Leopard Express)</small>
       <select class="form-select" name="zone" required><?php foreach (['A', 'B', 'C', 'D', 'E'] as $z): ?><option value="<?= $z ?>" <?= ($m['zone'] ?? '') === $z ? 'selected' : '' ?>>Zone <?= $z ?> — <?= fc((int) tarifs()[$z]) ?></option><?php endforeach ?></select></label>
   </fieldset>
   <fieldset>

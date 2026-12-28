@@ -11,7 +11,7 @@ $initiales = $u ? mb_strtoupper(mb_substr($u['prenom'], 0, 1) . mb_substr($u['no
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Léopard Express</title>
+<title>Leopard Express</title>
 <link rel="icon" href="assets/icone.png">
 <link rel="stylesheet" href="assets/bootstrap.min.css">
 <link rel="stylesheet" href="assets/bootstrap-icons.min.css">
@@ -20,7 +20,7 @@ $initiales = $u ? mb_strtoupper(mb_substr($u['prenom'], 0, 1) . mb_substr($u['no
 <body class="<?= $u ? 'connecte' : 'invite' ?>">
 <?php if ($u): ?>
 <header class="barre">
-  <a class="marque" href="<?= url(espace($u['role'])) ?>"><img src="assets/logo.png" alt="" width="89" height="40"><span>Léopard <b>Express</b></span></a>
+  <a class="marque" href="<?= url(espace($u['role'])) ?>"><img src="assets/logo.png" alt="" width="89" height="40"><span>Leopard <b>Express</b></span></a>
   <?php if ($estClient): ?>
   <form class="recherche" method="get"><input type="hidden" name="p" value="suivi"><i class="bi bi-search"></i><input name="q" placeholder="Numéro de suivi, destinataire…" aria-label="Rechercher"></form>
   <nav class="onglets">
@@ -53,7 +53,7 @@ $initiales = $u ? mb_strtoupper(mb_substr($u['prenom'], 0, 1) . mb_substr($u['no
     <a href="<?= url('suivi') ?>"><i class="bi bi-geo-alt-fill"></i>Suivre une commande</a>
     <a href="<?= url('suivi', ['f' => 'livrees']) ?>"><i class="bi bi-clock-history"></i>Dernières livraisons</a>
     <a href="<?= url('service') ?>"><i class="bi bi-headset"></i>Service client</a>
-    <p>Léopard Express — La confiance en mouvement.</p>
+    <p>Leopard Express — La confiance en mouvement.</p>
   </aside>
   <section class="centre"><?= $contenu ?></section>
   <aside class="droite">
