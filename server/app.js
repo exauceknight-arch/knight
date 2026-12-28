@@ -7,7 +7,12 @@ const crypto = require("node:crypto");
 const { tx } = require("./db");
 const auth = require("./auth");
 const sms = require("./sms");
-const { COMMUNES, DOCUMENTS, STATUTS, TRANSITIONS } = require("./catalogue");
+const paiements = require("./paiements");
+const pdf = require("./pdf");
+const {
+  COMMUNES, DOCUMENTS, SERVICES, STATUTS, TRANSITIONS,
+  docParId, docTitre, serviceDe, transitionsPour, ajouterJoursOuvrables
+} = require("./catalogue");
 
 const ROOT = path.join(__dirname, "..");
 const STATIC = { "/agent": path.join(ROOT, "agent"), "": path.join(ROOT, "app") };
@@ -18,6 +23,15 @@ const MIME = {
 };
 const COOKIE = "mdc_session";
 const MAX_BODY = 10 * 1024;
+const MAX_PIECE = 5 * 1024 * 1024;
+const MAX_PIECES = 6;
+const MAX_BODY_PIECE = Math.ceil(MAX_PIECE * 4 / 3) + 10 * 1024; // fichier en base64
+// Type reconnu d'après les premiers octets, jamais d'après ce qu'annonce le client.
+const SIGNATURES = [
+  ["application/pdf", Buffer.from("%PDF-")],
+  ["image/jpeg", Buffer.from([0xff, 0xd8, 0xff])],
+  ["image/png", Buffer.from([0x89, 0x50, 0x4e, 0x47])]
+];
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -47,6 +61,35 @@ function str(v, field, { max = 200, required = true } = {}) {
   return s;
 }
 
+// Code imprimé sur le PDF pour vérifier son authenticité.
+const newCode = () => crypto.randomBytes(8).toString("hex").toUpperCase().match(/.{4}/g).join("-");
+
+// Informations du document saisies par le citoyen ou corrigées par l'agent.
+function lireChamps(doc, source, { agent = false } = {}) {
+  const src = source && typeof source === "object" ? source : {};
+  const out = {};
+  for (const c of doc.champs || []) {
+    if (c.agent && !agent) continue;
+    const v = str(src[c.id], c.label, { max: 200, required: !!c.requis });
+    if (v && c.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v)) || Date.parse(v) > Date.now())) {
+      throw new HttpError(400, `Date invalide : ${c.label}`);
+    }
+    if (v && c.choix && !c.choix.includes(v)) throw new HttpError(400, `Valeur invalide : ${c.label}`);
+    out[c.id] = v;
+  }
+  return out;
+}
+
+const fichier = (data, type, nom) => ({
+  fichier: data,
+  headers: {
+    "Content-Type": type,
+    "Content-Disposition": `attachment; filename="${nom.replace(/[^\w.-]/g, "_")}"`,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  }
+});
+
 function send(res, status, body, headers = {}) {
   const data = body === undefined ? "" : JSON.stringify(body);
   res.writeHead(status, {
@@ -57,7 +100,7 @@ function send(res, status, body, headers = {}) {
   res.end(data);
 }
 
-function readJson(req) {
+function readJson(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) {
       return reject(new HttpError(415, "Content-Type attendu : application/json"));
@@ -66,7 +109,7 @@ function readJson(req) {
     const chunks = [];
     req.on("data", (c) => {
       size += c.length;
-      if (size > MAX_BODY) { reject(new HttpError(413, "Requête trop volumineuse")); req.destroy(); }
+      if (size > max) { reject(new HttpError(413, "Requête trop volumineuse")); req.destroy(); }
       else chunks.push(c);
     });
     req.on("end", () => {
@@ -89,13 +132,17 @@ function sessionCookie(token, maxAgeSec) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${secure}`;
 }
 
-const publicAgent = (a) => ({ id: a.id, email: a.email, nom: a.nom, role: a.role, commune: a.commune, actif: !!a.actif });
+const publicAgent = (a) => ({ id: a.id, email: a.email, nom: a.nom, role: a.role, commune: a.commune, service: a.service, actif: !!a.actif });
 
 // ---------- Application ----------
 function createApp(db, options = {}) {
+  const caisse = options.paiement || paiements.simulation;
   const q = {
-    insertDemande: db.prepare(`INSERT INTO demandes (ref, doc, commune, nom, tel, motif, statut, created_at, updated_at)
-                               VALUES (?, ?, ?, ?, ?, ?, 'envoyee', ?, ?)`),
+    insertDemande: db.prepare(`INSERT INTO demandes (ref, doc, commune, nom, tel, motif, statut, created_at, updated_at, service, champs, echeance)
+                               VALUES (?, ?, ?, ?, ?, ?, 'envoyee', ?, ?, ?, ?, ?)`),
+    pieces: db.prepare("SELECT id, nom, type, taille, created_at FROM pieces WHERE ref = ? ORDER BY id"),
+    insertPiece: db.prepare("INSERT INTO pieces (ref, nom, type, taille, contenu, created_at) VALUES (?, ?, ?, ?, ?, ?)"),
+    paiement: db.prepare("SELECT montant, devise, operateur, numero, transaction_id, fournisseur, created_at FROM paiements WHERE ref = ?"),
     insertHist: db.prepare("INSERT INTO historique (ref, statut, note, agent_id, created_at) VALUES (?, ?, ?, ?, ?)"),
     getDemande: db.prepare("SELECT * FROM demandes WHERE ref = ?"),
     histPublic: db.prepare("SELECT statut, note, created_at FROM historique WHERE ref = ? ORDER BY created_at, id"),
@@ -125,11 +172,39 @@ function createApp(db, options = {}) {
     if (a.role !== "admin") throw new HttpError(403, "Réservé aux administrateurs");
     return a;
   }
-  // Un agent ne voit que les demandes de sa commune.
+  // Un agent ne voit que les demandes de sa commune et de son service.
   function demandeVisible(agent, ref) {
     const d = q.getDemande.get(ref);
-    if (!d || (agent.role !== "admin" && d.commune !== agent.commune)) throw new HttpError(404, "Demande introuvable");
+    if (!d || (agent.role !== "admin" && (d.commune !== agent.commune || (agent.service && d.service !== agent.service)))) {
+      throw new HttpError(404, "Demande introuvable");
+    }
     return d;
+  }
+  // Le citoyen prouve que la demande est la sienne avec son téléphone.
+  function demandeCitoyen(ref, tel) {
+    const d = q.getDemande.get(ref);
+    if (!d || !sameTel(d.tel, tel)) throw new HttpError(404, "Demande introuvable");
+    return d;
+  }
+  const ficheAgent = (d) => ({
+    ...d,
+    champs: JSON.parse(d.champs),
+    acte: undefined,
+    historique: q.histAgent.all(d.ref),
+    pieces: q.pieces.all(d.ref),
+    paiement: q.paiement.get(d.ref) || null,
+    transitions: transitionsPour(d),
+    sms: sms.pourDemande(db, d.ref)
+  });
+  // Restriction des listes et statistiques à la commune et au service de l'agent.
+  function perimetre(a, url) {
+    const commune = a.role === "admin" ? url.searchParams.get("commune") : a.commune;
+    const service = a.role === "admin" ? url.searchParams.get("service") : a.service;
+    const where = [];
+    const args = [];
+    if (commune) { where.push("d.commune = ?"); args.push(commune); }
+    if (service) { where.push("d.service = ?"); args.push(service); }
+    return { commune: commune || null, service: service || null, where, args };
   }
 
   // ---------- Routes ----------
@@ -140,34 +215,114 @@ function createApp(db, options = {}) {
     routes.push({ method, re, keys, handler });
   };
 
-  route("GET", "/api/catalogue", () => ({ communes: COMMUNES, documents: DOCUMENTS.map(({ id, titre }) => ({ id, titre })), statuts: STATUTS, transitions: TRANSITIONS }));
+  route("GET", "/api/catalogue", () => ({ communes: COMMUNES, documents: DOCUMENTS, services: SERVICES, statuts: STATUTS, transitions: TRANSITIONS, operateurs: paiements.OPERATEURS }));
 
   // --- Citoyens ---
   route("POST", "/api/demandes", async (req) => {
     const b = await readJson(req);
     const doc = str(b.doc, "document", { max: 60 });
     const commune = str(b.commune, "commune", { max: 60 });
-    if (!DOCUMENTS.some((d) => d.id === doc)) throw new HttpError(400, "Document inconnu");
+    const fiche = docParId(doc);
+    if (!fiche) throw new HttpError(400, "Document inconnu");
     if (!COMMUNES.includes(commune)) throw new HttpError(400, "Commune inconnue");
     const nom = str(b.nom, "nom", { max: 120 });
     const tel = str(b.tel, "téléphone", { max: 30 });
     if (digits(tel).length < 9) throw new HttpError(400, "Numéro de téléphone invalide");
     const motif = str(b.motif, "motif", { max: 500, required: false });
+    const champs = fiche.enLigne ? lireChamps(fiche, b.champs) : {};
     const now = Date.now();
     const ref = newRef(db);
+    const echeance = fiche.delai ? ajouterJoursOuvrables(now, fiche.delai[1]) : null;
     tx(db, () => {
-      q.insertDemande.run(ref, doc, commune, nom, tel, motif, now, now);
+      q.insertDemande.run(ref, doc, commune, nom, tel, motif, now, now, serviceDe(doc), JSON.stringify(champs), echeance);
       q.insertHist.run(ref, "envoyee", "", null, now);
       sms.enfilerConfirmation(db, { ref, doc, commune, tel });
     });
-    return [201, { ref, statut: "envoyee" }];
+    return [201, { ref, statut: "envoyee", echeance }];
   });
 
   // Suivi public : il faut le numéro de suivi ET le téléphone utilisé pour la demande.
   route("GET", "/api/demandes/:ref", (req, p, url) => {
-    const d = q.getDemande.get(p.ref);
-    if (!d || !sameTel(d.tel, url.searchParams.get("tel"))) throw new HttpError(404, "Demande introuvable");
-    return { ref: d.ref, doc: d.doc, commune: d.commune, statut: d.statut, created_at: d.created_at, updated_at: d.updated_at, historique: q.histPublic.all(d.ref) };
+    const d = demandeCitoyen(p.ref, url.searchParams.get("tel"));
+    return {
+      ref: d.ref, doc: d.doc, commune: d.commune, service: d.service, statut: d.statut, echeance: d.echeance, paye: !!d.paye_at,
+      created_at: d.created_at, updated_at: d.updated_at, historique: q.histPublic.all(d.ref), pieces: q.pieces.all(d.ref).length
+    };
+  });
+
+  // Envoi d'un justificatif (PDF, JPEG ou PNG encodé en base64).
+  route("POST", "/api/demandes/:ref/pieces", async (req, p) => {
+    const b = await readJson(req, MAX_BODY_PIECE);
+    const d = demandeCitoyen(p.ref, b.tel);
+    if (!["envoyee", "traitement", "complement"].includes(d.statut)) throw new HttpError(409, "Ce dossier n'accepte plus de pièces");
+    const nom = str(b.nom, "nom du fichier", { max: 120 });
+    const contenu = Buffer.from(typeof b.contenu === "string" ? b.contenu : "", "base64");
+    if (contenu.length > MAX_PIECE) throw new HttpError(413, "Fichier trop volumineux (5 Mo maximum)");
+    const type = (SIGNATURES.find(([, s]) => contenu.subarray(0, s.length).equals(s)) || [])[0];
+    if (!type) throw new HttpError(400, "Format accepté : PDF, JPEG ou PNG");
+    tx(db, () => {
+      if (q.pieces.all(d.ref).length >= MAX_PIECES) throw new HttpError(409, `Maximum ${MAX_PIECES} fichiers par dossier`);
+      const now = Date.now();
+      q.insertPiece.run(d.ref, nom, type, contenu.length, contenu, now);
+      // Un dossier incomplet repart en traitement dès réception d'une pièce.
+      if (d.statut === "complement") {
+        q.setStatut.run("traitement", now, d.ref);
+        q.insertHist.run(d.ref, "traitement", "Pièces reçues du citoyen", null, now);
+      }
+    });
+    return [201, { pieces: q.pieces.all(d.ref).length }];
+  });
+
+  route("POST", "/api/demandes/:ref/paiement", async (req, p) => {
+    const b = await readJson(req);
+    const d = demandeCitoyen(p.ref, b.tel);
+    const fiche = docParId(d.doc);
+    const verifier = (cur) => {
+      if (!fiche || !fiche.enLigne) throw new HttpError(409, "Ce document ne se paie pas en ligne");
+      if (cur.paye_at) throw new HttpError(409, "Ce document est déjà payé");
+      if (cur.statut !== "prete") throw new HttpError(409, "Le paiement se fait quand le document est prêt");
+    };
+    verifier(d);
+    const operateur = str(b.operateur, "opérateur", { max: 20 });
+    if (!Object.hasOwn(paiements.OPERATEURS, operateur)) throw new HttpError(400, "Opérateur inconnu");
+    const numero = digits(str(b.numero, "numéro à débiter", { max: 30 }));
+    if (numero.length < 9) throw new HttpError(400, "Numéro à débiter invalide");
+    const r = await caisse.debiter({ montant: fiche.frais, devise: "CDF", operateur, numero, ref: d.ref });
+    if (!r.reussi) throw new HttpError(402, r.motif);
+    tx(db, () => {
+      const cur = q.getDemande.get(d.ref);
+      verifier(cur);
+      const now = Date.now();
+      db.prepare("INSERT INTO paiements (ref, montant, operateur, numero, transaction_id, fournisseur, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(d.ref, fiche.frais, operateur, `******${numero.slice(-3)}`, r.transactionId, caisse.name, now);
+      db.prepare("UPDATE demandes SET paye_at = ?, updated_at = ? WHERE ref = ?").run(now, now, d.ref);
+      q.insertHist.run(d.ref, "prete", `Paiement reçu : ${fiche.frais} FC (${paiements.OPERATEURS[operateur]})`, null, now);
+      sms.enfilerPaiement(db, cur, fiche.frais);
+    });
+    return { paye: true, recu: q.paiement.get(d.ref), simulation: !!caisse.simulation };
+  });
+
+  route("GET", "/api/demandes/:ref/pdf", (req, p, url) => {
+    const d = demandeCitoyen(p.ref, url.searchParams.get("tel"));
+    if (!d.acte || !["prete", "retiree"].includes(d.statut)) throw new HttpError(409, "Le document n'est pas encore prêt");
+    if (!d.paye_at) throw new HttpError(402, "Paiement requis avant le téléchargement");
+    const data = pdf.document(JSON.parse(d.acte), { specimen: !!caisse.simulation });
+    if (d.statut === "prete") {
+      tx(db, () => {
+        const now = Date.now();
+        q.setStatut.run("retiree", now, d.ref);
+        q.insertHist.run(d.ref, "retiree", "Document téléchargé", null, now);
+      });
+    }
+    return fichier(data, "application/pdf", `${d.doc}-${d.ref}.pdf`);
+  });
+
+  // Vérification publique d'un PDF par un tiers (école, employeur, ambassade…).
+  route("GET", "/api/verifier/:code", (req, p) => {
+    const d = db.prepare("SELECT ref, doc, commune, acte, paye_at FROM demandes WHERE code_verif = ?").get(p.code.trim().toUpperCase());
+    if (!d || !d.acte || !d.paye_at) throw new HttpError(404, "Aucun document ne correspond à ce code");
+    const acte = JSON.parse(d.acte);
+    return { ref: d.ref, document: docTitre(d.doc), commune: d.commune, personne: acte.lignes[0][1], delivre_at: acte.delivre_at, specimen: !!caisse.simulation };
   });
 
   // --- Agents : session ---
@@ -197,18 +352,14 @@ function createApp(db, options = {}) {
 
   // --- Agents : demandes ---
   route("GET", "/api/agent/demandes", (req, p, url) => {
-    const a = requireAgent(req);
-    const where = [];
-    const args = [];
-    const commune = a.role === "admin" ? url.searchParams.get("commune") : a.commune;
-    if (commune) { where.push("commune = ?"); args.push(commune); }
+    const { where, args } = perimetre(requireAgent(req), url);
     const statut = url.searchParams.get("statut");
     if (statut) {
       if (!STATUTS[statut]) throw new HttpError(400, "Statut inconnu");
-      where.push("statut = ?"); args.push(statut);
+      where.push("d.statut = ?"); args.push(statut);
     }
     const doc = url.searchParams.get("doc");
-    if (doc) { where.push("doc = ?"); args.push(doc); }
+    if (doc) { where.push("d.doc = ?"); args.push(doc); }
     const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
     if (search) {
       where.push("(ref LIKE ? ESCAPE '\\' OR nom LIKE ? ESCAPE '\\' OR tel LIKE ? ESCAPE '\\')");
@@ -218,50 +369,78 @@ function createApp(db, options = {}) {
     const page = Math.max(1, parseInt(url.searchParams.get("page"), 10) || 1);
     const size = 50;
     const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
-    const total = db.prepare(`SELECT COUNT(*) AS n FROM demandes ${w}`).get(...args).n;
-    const items = db.prepare(`SELECT * FROM demandes ${w} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
+    const total = db.prepare(`SELECT COUNT(*) AS n FROM demandes d ${w}`).get(...args).n;
+    const items = db.prepare(`SELECT ref, doc, commune, service, nom, tel, statut, echeance, paye_at, created_at FROM demandes d ${w} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
     return { items, total, page, pages: Math.max(1, Math.ceil(total / size)) };
   });
 
-  route("GET", "/api/agent/demandes/:ref", (req, p) => {
+  route("GET", "/api/agent/demandes/:ref", (req, p) => ficheAgent(demandeVisible(requireAgent(req), p.ref)));
+
+  route("GET", "/api/agent/demandes/:ref/pieces/:id", (req, p) => {
     const d = demandeVisible(requireAgent(req), p.ref);
-    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut], sms: sms.pourDemande(db, d.ref) };
+    const piece = db.prepare("SELECT * FROM pieces WHERE id = ? AND ref = ?").get(Number(p.id), d.ref);
+    if (!piece) throw new HttpError(404, "Pièce introuvable");
+    return fichier(Buffer.from(piece.contenu), piece.type, piece.nom);
   });
 
   route("POST", "/api/agent/demandes/:ref/statut", async (req, p) => {
     const a = requireAgent(req);
     const b = await readJson(req);
     const statut = str(b.statut, "statut", { max: 20 });
-    const note = str(b.note, "note", { max: 500, required: false });
+    let note = str(b.note, "note", { max: 500, required: false });
     const now = Date.now();
     const d = tx(db, () => {
       const cur = demandeVisible(a, p.ref);
-      if (!(TRANSITIONS[cur.statut] || []).includes(statut)) {
+      if (!transitionsPour(cur).includes(statut)) {
         throw new HttpError(409, `Passage impossible de « ${STATUTS[cur.statut].label} » à « ${(STATUTS[statut] || {}).label || statut} »`);
+      }
+      const fiche = docParId(cur.doc);
+      if (statut === "complement" && Array.isArray(b.manquants) && b.manquants.length) {
+        const manquants = fiche.pieces.filter((x) => b.manquants.includes(x));
+        if (manquants.length) note = [`Pièces manquantes : ${manquants.join(" ; ")}.`, note].filter(Boolean).join(" ");
       }
       if ((statut === "complement" || statut === "rejetee") && !note) {
         throw new HttpError(400, "Indiquez au citoyen les pièces manquantes ou le motif du rejet");
+      }
+      // Validation d'un document en ligne : l'agent confirme chaque information, qui est figée.
+      if (statut === "prete" && fiche.enLigne) {
+        const champs = lireChamps(fiche, { ...JSON.parse(cur.champs), ...b.champs }, { agent: true });
+        const code = newCode();
+        const acte = {
+          titre: fiche.titre, commune: cur.commune, ref: cur.ref, code, delivre_at: now,
+          service: SERVICES[cur.service].titre, responsable: SERVICES[cur.service].responsable, signataire: a.nom,
+          lignes: fiche.champs.map((c) => [c.label, c.type === "date" && champs[c.id] ? champs[c.id].split("-").reverse().join("/") : champs[c.id]])
+        };
+        db.prepare("UPDATE demandes SET champs = ?, acte = ?, code_verif = ? WHERE ref = ?")
+          .run(JSON.stringify(champs), JSON.stringify(acte), code, cur.ref);
+      } else if (cur.acte) {
+        db.prepare("UPDATE demandes SET acte = NULL, code_verif = NULL WHERE ref = ?").run(cur.ref);
       }
       q.setStatut.run(statut, now, cur.ref);
       q.insertHist.run(cur.ref, statut, note, a.id, now);
       sms.enfiler(db, cur, statut, note);
       return q.getDemande.get(cur.ref);
     });
-    return { ...d, historique: q.histAgent.all(d.ref), transitions: TRANSITIONS[d.statut], sms: sms.pourDemande(db, d.ref) };
+    return ficheAgent(d);
   });
 
   route("GET", "/api/agent/stats", (req, p, url) => {
-    const a = requireAgent(req);
-    const commune = a.role === "admin" ? url.searchParams.get("commune") : a.commune;
-    const w = commune ? "WHERE commune = ?" : "";
-    const args = commune ? [commune] : [];
+    const { commune, service, where, args } = perimetre(requireAgent(req), url);
+    const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const et = where.length ? `AND ${where.join(" AND ")}` : "";
     const parStatut = Object.fromEntries(Object.keys(STATUTS).map((s) => [s, 0]));
-    for (const r of db.prepare(`SELECT statut, COUNT(*) AS n FROM demandes ${w} GROUP BY statut`).all(...args)) parStatut[r.statut] = r.n;
-    const parDocument = db.prepare(`SELECT doc, COUNT(*) AS n FROM demandes ${w} GROUP BY doc ORDER BY n DESC`).all(...args);
-    // Délai moyen entre le dépôt et « prête à retirer ».
-    const delai = db.prepare(`SELECT AVG(h.created_at - d.created_at) AS ms FROM demandes d
-                              JOIN historique h ON h.ref = d.ref AND h.statut = 'prete' ${commune ? "WHERE d.commune = ?" : ""}`).get(...args).ms;
-    return { commune: commune || null, total: Object.values(parStatut).reduce((x, y) => x + y, 0), parStatut, parDocument, delaiMoyenJours: delai == null ? null : Math.round((delai / 86400000) * 10) / 10 };
+    for (const r of db.prepare(`SELECT d.statut, COUNT(*) AS n FROM demandes d ${w} GROUP BY d.statut`).all(...args)) parStatut[r.statut] = r.n;
+    const parDocument = db.prepare(`SELECT d.doc, COUNT(*) AS n FROM demandes d ${w} GROUP BY d.doc ORDER BY n DESC`).all(...args);
+    // Délai moyen entre le dépôt et la première fois « prête ».
+    const delai = db.prepare(`SELECT AVG(h.t - d.created_at) AS ms FROM demandes d
+      JOIN (SELECT ref, MIN(created_at) AS t FROM historique WHERE statut = 'prete' GROUP BY ref) h ON h.ref = d.ref ${w}`).get(...args).ms;
+    const enRetard = db.prepare(`SELECT COUNT(*) AS n FROM demandes d
+      WHERE d.statut IN ('envoyee', 'traitement') AND d.echeance < ? ${et}`).get(Date.now(), ...args).n;
+    const recettes = db.prepare(`SELECT COALESCE(SUM(p.montant), 0) AS n FROM paiements p JOIN demandes d ON d.ref = p.ref ${w}`).get(...args).n;
+    return {
+      commune, service, total: Object.values(parStatut).reduce((x, y) => x + y, 0), parStatut, parDocument, enRetard, recettes,
+      delaiMoyenJours: delai == null ? null : Math.round((delai / 86400000) * 10) / 10
+    };
   });
 
   // --- Administration des comptes agents ---
@@ -279,11 +458,13 @@ function createApp(db, options = {}) {
     const role = b.role === "admin" ? "admin" : "agent";
     const commune = role === "admin" ? null : str(b.commune, "commune", { max: 60 });
     if (commune && !COMMUNES.includes(commune)) throw new HttpError(400, "Commune inconnue");
+    const service = role === "admin" || !b.service ? null : str(b.service, "service", { max: 20 });
+    if (service && !Object.hasOwn(SERVICES, service)) throw new HttpError(400, "Service inconnu");
     const password = typeof b.password === "string" ? b.password : "";
     if (password.length < 10) throw new HttpError(400, "Le mot de passe doit faire au moins 10 caractères");
     if (q.agentByEmail.get(email)) throw new HttpError(409, "Un compte existe déjà avec cet e-mail");
-    const r = db.prepare("INSERT INTO agents (email, nom, role, commune, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(email, nom, role, commune, auth.hashPassword(password), Date.now());
+    const r = db.prepare("INSERT INTO agents (email, nom, role, commune, service, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(email, nom, role, commune, service, auth.hashPassword(password), Date.now());
     return [201, { agent: publicAgent(db.prepare("SELECT * FROM agents WHERE id = ?").get(r.lastInsertRowid)) }];
   });
 
@@ -352,6 +533,7 @@ function createApp(db, options = {}) {
           const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
           const out = await r.handler(req, params, url);
           if (Array.isArray(out)) return send(res, out[0], out[1], out[2]);
+          if (out.fichier) { res.writeHead(200, out.headers); return res.end(out.fichier); }
           return send(res, 200, out);
         }
         throw new HttpError(404, "Route inconnue");
