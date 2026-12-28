@@ -148,8 +148,15 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
     "POST /api/compte/connexion": async (req) => {
       const b = await corps(req);
       const email = texte(b.email, "e-mail").toLowerCase();
+      const cle = `${req.socket.remoteAddress}|citoyen|${email}`;
+      const e = echecs.get(cle);
+      if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const c = db.prepare("SELECT * FROM citoyens WHERE email = ?").get(email);
-      if (!verifier(String(b.motDePasse || ""), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) throw new Erreur(401, "E-mail ou mot de passe incorrect");
+      if (!verifier(String(b.motDePasse || ""), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) {
+        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n: e.n + 1, debut: e.debut } : { n: 1, debut: Date.now() });
+        throw new Erreur(401, "E-mail ou mot de passe incorrect");
+      }
+      echecs.delete(cle);
       const jeton = crypto.randomBytes(32).toString("base64url");
       db.prepare("INSERT INTO sessions_citoyens (jeton, citoyen_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), c.id, Date.now() + 30 * 86400000);
       return { citoyen: { nom: c.nom, email: c.email, telephone: c.telephone }, cookie: `session_citoyen=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` };
@@ -357,7 +364,10 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   };
 
   return http.createServer(async (req, res) => {
-    const entetes = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Cache-Control": "no-store" };
+    const entetes = {
+      "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Cache-Control": "no-store",
+      ...(urlPublique.startsWith("https://") ? { "Strict-Transport-Security": "max-age=31536000" } : {})
+    };
     const json = (code, data, plus) => { res.writeHead(code, { ...entetes, ...plus, "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(data)); };
     try {
       const url = new URL(req.url, "http://localhost");
