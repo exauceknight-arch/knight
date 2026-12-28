@@ -56,6 +56,11 @@ Avec Java 11 ou plus récent, l'application étant lancée :
 
 Il affiche le titre, la commune, le service et la référence du document.
 
+## Version en ligne (GitHub Pages)
+
+`node outils/construire-en-ligne.js` fabrique le dossier `en-ligne/`, qui fonctionne sans
+serveur : les données restent dans le navigateur du visiteur.
+
 ## Contenu
 
 | Dossier | Rôle |
