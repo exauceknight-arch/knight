@@ -8,7 +8,7 @@ CREATE TABLE agents (
   principal     INTEGER NOT NULL DEFAULT 0,  -- 1 : gère les autres comptes administrateurs
   actif         INTEGER NOT NULL DEFAULT 1
 );
-INSERT INTO "agents" VALUES(1,'exauce@equipe.local','Tshiyoyo Ilunga Exauce','admin','b65a5e9e8df070245d24766d135e8cab:1a7270b77f5e9331216c776de176c877b0beab773e3e5dc871eb2313467c82eb8d8991b24a35879edbed53379d4a8262f2341b20cf24ad106a157b22e5173884',1,1);
+INSERT INTO "agents" VALUES(1,'exauce@equipe.local','Tshiyoyo Ilunga Exauce','admin','e2030174fc5f8357bf34d8c51e33b314:45707617ddfaf11e080ea4b472f87f49cf3870cd3c985f7909c94a2fa4c02953ad5757406ec5e634eb5dab77956d129019b21d24fc0bc1dc887e0a47a8078e54',1,1);
 INSERT INTO "agents" VALUES(2,'heritier@equipe.local','Mukwanga Mbulungu Heritier','admin','55f61ce5d6c572ada3dd1cf908c3251f:c5e7092ff8d53071e9765ba156cdd087efddb82982a599a1311b778c2f340992bf43dbe954189d1a3e6eeaf4ddc1d1799c0307fae5e8db3f5e4354da619b428f',0,1);
 INSERT INTO "agents" VALUES(3,'john.kalubadi@equipe.local','Kalubadi Kalubadi John','admin','ce51b18a8f5db0038b90f2b87fd562cd:3fca6dadd8dfcd08adfc7823e90b9c23cebe884a2c3f6ca542edeae282a51d4e3884c843727b60544e44fddfd48d3e53c0bebacf5d523b0b1d03bbd16efbc77d',0,1);
 INSERT INTO "agents" VALUES(4,'jeanpaul.beya@equipe.local','Beya Longo Jean-Paul','admin','493b012a7070a3bac7a06f583bef033f:d71157bd6bdd0d066c2d1aa1ab4f93302de2e6c6b78f017e9e25f5a1790a5390a93c9f84b65926c3e91a18c73cd648bf674e7d0ca4a7e8f3c2a93df07cd7a631',0,1);

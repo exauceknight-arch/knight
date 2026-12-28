@@ -9,7 +9,7 @@
   // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
   // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
   const EMPREINTES = {
-    "exauce@equipe.local": "4a45ed74e9a35b3ef2a71dcf714a41d48f46e1867c3597be2a3e865588c66836",
+    "exauce@equipe.local": "77c182bd5bc9f702feb81c53c6877071047297d497702323fb972cc269d42641",
     "heritier@equipe.local": "b85fac7ba0c2b4071a1a83adca2b4c5f175513f8d4afa2b2fcec3d0ee1e07615",
     "john.kalubadi@equipe.local": "0b7ee69edb8eaafe6d01b9359f472f5f0fa0ad0ae26a7c51ddcb50558853d4fa",
     "jeanpaul.beya@equipe.local": "ebf07d1b4e03d9ffb3a6bd1836a56a7a8308243b9cd803582373d781a0eef614",
