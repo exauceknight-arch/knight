@@ -56,4 +56,5 @@ function certificatBonneVie(i, { commune, bourgmestre }) {
   ].join("\n");
 }
 
-module.exports = { attestationNaissance, certificatBonneVie, dateEnToutesLettres };
+// Le même fichier sert au serveur (PDF) et à la page (aperçu).
+if (typeof module !== "undefined") module.exports = { attestationNaissance, certificatBonneVie, dateEnToutesLettres };

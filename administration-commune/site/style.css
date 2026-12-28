@@ -35,3 +35,10 @@ button, .bouton { background:var(--bleu); color:#fff; border-color:var(--bleu); 
 .a_completer, .rejetee, .retard { background:#fde8e8; color:#a31621; } .prete, .delivree { background:#e2f5e7; color:#176b33; }
 .info { background:#fff7d6; border-radius:8px; padding:10px 12px; } .erreur { color:#a31621; font-weight:600; }
 .tableau { overflow-x:auto; } table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:8px; border-bottom:1px solid var(--bord); }
+.feuille { position:relative; overflow:hidden; background:#f4efe9; border:1px solid var(--bord); padding:24px 20px; margin-bottom:16px; }
+.feuille h3 { text-align:center; text-transform:uppercase; text-decoration:underline; color:inherit; }
+.ville { position:relative; padding-left:12px; font-weight:800; line-height:1.2; }
+.ville small { display:block; font-size:.75rem; text-transform:uppercase; }
+.ville::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(var(--ciel) 33%, var(--jaune) 33% 66%, var(--rouge) 66%); }
+.signature { margin:32px 0 0 auto; width:240px; max-width:100%; border:1px dashed #555; padding:14px 8px; text-align:center; font-size:.8rem; }
+.specimen { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-35deg); font-size:clamp(2.5rem,10vw,5rem); font-weight:800; color:rgba(0,0,0,.12); pointer-events:none; }

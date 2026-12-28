@@ -237,6 +237,10 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
     const json = (code, data, plus) => { res.writeHead(code, { ...entetes, ...plus, "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(data)); };
     try {
       const url = new URL(req.url, "http://localhost");
+      if (req.method === "GET" && url.pathname === "/modeles.js") {
+        res.writeHead(200, { ...entetes, "Content-Type": "text/javascript; charset=utf-8" });
+        return res.end(fs.readFileSync(path.join(__dirname, "modeles.js")));
+      }
       const page = req.method === "GET" && Object.hasOwn(PAGES, url.pathname) && PAGES[url.pathname];
       if (page && fs.existsSync(path.join(SITE, page[0]))) {
         res.writeHead(200, { ...entetes, "Content-Type": page[1].startsWith("text/") ? `${page[1]}; charset=utf-8` : page[1] });

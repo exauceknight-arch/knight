@@ -47,7 +47,13 @@ function demande(choix) {
       <form id="infos">${d.champs.filter((c) => !c.agent).map(champ).join("")}</form>
       <form id="f"><label>Votre nom complet * <input name="nom" required></label>
         <label>Votre téléphone * <input name="telephone" type="tel" required></label>
-        <p class="erreur"></p><button>Envoyer la demande</button></form></div>` : ""}`;
+        <p class="erreur"></p><button>Envoyer la demande</button></form></div>
+      <h2>Aperçu du document</h2><div id="apercu" class="feuille"></div>` : ""}`;
+  if (d) {
+    const dessiner = () => { document.getElementById("apercu").innerHTML = apercu(choix, form("infos")); };
+    document.getElementById("infos").oninput = dessiner;
+    dessiner();
+  }
   document.getElementById("doc").onchange = (e) => { location.hash = `demande/${e.target.value}`; };
   if (d) envoyer("f", async () => {
     if (!document.getElementById("infos").reportValidity()) return;
@@ -56,6 +62,28 @@ function demande(choix) {
     acces = { ref: r.ref, telephone: f.telephone };
     location.hash = "suivi";
   });
+}
+
+// Aperçu rempli pendant la saisie. Le document final est le PDF validé par la commune.
+function apercu(choix, saisie) {
+  const d = cat.documents[choix], vide = "……………";
+  const i = Object.fromEntries(d.champs.map((c) => [c.id, saisie[c.id] || (c.agent ? "(complété par la commune)" : vide)]));
+  i.pere = saisie.pere; i.numero = saisie.numero; // facultatifs : pointillés gérés par le modèle
+  let titre = d.titre, paragraphes;
+  if (choix === "deces") {
+    paragraphes = d.champs.map((c) => `${c.label} : ${c.type === "date" && saisie[c.id] ? saisie[c.id].split("-").reverse().join("/") : i[c.id]}`);
+  } else {
+    // Tant que la date n'est pas saisie, elle reste en pointillés.
+    i.date_naissance = saisie.date_naissance || "2000-01-01";
+    let texte = (choix === "naissance" ? attestationNaissance : certificatBonneVie)(i, { commune: cat.commune });
+    if (!saisie.date_naissance) texte = texte.replace(dateEnToutesLettres("2000-01-01"), `le ${vide}`).replace("le 01/01/2000", `le ${vide}`);
+    if (choix === "bonne-vie") titre = "Certificat de bonne conduite, vie et mœurs et de civisme";
+    paragraphes = texte.split("\n");
+  }
+  return `<div class="ville"><small>République Démocratique du Congo</small>VILLE<br>DE KINSHASA</div>
+    <p><strong>${esc(cat.commune)}<br>${esc(cat.services[d.service].titre)}</strong></p>
+    <h3>${esc(titre)}</h3>${paragraphes.map((p) => `<p>${esc(p)}</p>`).join("")}
+    <p class="signature">Signature et sceau de la commune</p><span class="specimen">SPÉCIMEN</span>`;
 }
 
 async function suivi() {
