@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: leopard-express-demo
+    runtime: docker
+    plan: free
+    branch: claude/affectionate-curie-7sbegk
+    dockerfilePath: ./leopard-express/Dockerfile
+    dockerContext: ./leopard-express
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MDP
+        sync: false
+      - key: LEOPARD_TEL
+        sync: false

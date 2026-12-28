@@ -7,7 +7,7 @@ require __DIR__ . '/../src/actions.php';
 
 date_default_timezone_set('Africa/Kinshasa');
 session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Strict', 'use_strict_mode' => true,
-    'cookie_secure' => !empty($_SERVER['HTTPS'])]);
+    'cookie_secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https']);
 header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
 
