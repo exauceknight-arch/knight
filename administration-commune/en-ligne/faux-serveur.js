@@ -9,18 +9,23 @@
   // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
   // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
   const EMPREINTES = {
-    "admin1@demo.local": "30a756d24992bdc68e863ef1dd6dab87262827107665f2eb6ac84ff1d0edc1bf",
-    "admin2@demo.local": "0580206e2001656e1a6fe642981b44651a6167c2838bace928851c39cd113b5e",
-    "admin3@demo.local": "e812222b0b56ca154a492593bf37b4da4b6feee2bc674a91abeaf5a4d6daccdd",
-    "admin4@demo.local": "aaad676e0ea240e7858b8ce3b852a56870c59a231b20270e6ddd3f6bc1d0ec55",
-    "admin5@demo.local": "378e369d447e75bb0c7129494081b3effa603b0927e990c5e5c0b9f429093752",
-    "admin6@demo.local": "619fea3e1211fcb54612ba44d50b2c8f46f13c52ccb386ed2192b428305bd2a8",
-    "admin7@demo.local": "d587141aa522eaefa2f25128b2336bced15f0ed400f062c759654a11a46c3f23",
-    "admin8@demo.local": "e4719c8e206161e9af022037383fc85636b3bfa7584ccd8e9e3971e4f544d3d8",
-    "admin9@demo.local": "45ef1f170ede9c49a04e8e703f770bb784d5a46b6aca3cfd63440c41d930031b",
-    "admin10@demo.local": "a30ebc98650b0d880311822545ad18651eae30267b6d5b5153a542753d4c6ba8"
+    "exauce@equipe.local": "4a45ed74e9a35b3ef2a71dcf714a41d48f46e1867c3597be2a3e865588c66836",
+    "heritier@equipe.local": "b85fac7ba0c2b4071a1a83adca2b4c5f175513f8d4afa2b2fcec3d0ee1e07615",
+    "john.kalubadi@equipe.local": "0b7ee69edb8eaafe6d01b9359f472f5f0fa0ad0ae26a7c51ddcb50558853d4fa",
+    "jeanpaul.beya@equipe.local": "ebf07d1b4e03d9ffb3a6bd1836a56a7a8308243b9cd803582373d781a0eef614",
+    "anthony@equipe.local": "2c39b0f8983f53463e520e3db5cef0f5e17e5fd547d3a7a938ee42735f143515",
+    "admin-reserve1@equipe.local": "90a9d1ea14d18c851a783d0e8ac99cd317a0df70620bb7f055ac08414e4f2896",
+    "admin-reserve2@equipe.local": "c9c23540f4a904a93daa6a34618a09e6a98a3016e1a40be127bf49e7d891f20a",
+    "admin-reserve3@equipe.local": "de45c3199ad13f9fe5482200367a39da40a22ae474dd888d45fc4c58c07f8133",
+    "admin-reserve4@equipe.local": "36a7d3fc1a21ec7e25fe42c3aa293b56cd1d806ecb4985f430b891afcc5876c9",
+    "admin-reserve5@equipe.local": "e11e1253edb83b7784ab4a571e98ef29f59add53b8fe9c88b9fbabd81804ca3d"
   };
-  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e, n) => [e, { nom: `Administrateur ${n + 1}`, service: "admin" }]));
+  const NOMS = {
+    "exauce@equipe.local": "Tshiyoyo Ilunga Exauce", "heritier@equipe.local": "Mukwanga Mbulungu Heritier",
+    "john.kalubadi@equipe.local": "Kalubadi Kalubadi John", "jeanpaul.beya@equipe.local": "Beya Longo Jean-Paul",
+    "anthony@equipe.local": "Basukisa Lendo Anthony"
+  };
+  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e) => [e, { nom: NOMS[e] || `Administrateur (réserve)`, service: "admin", principal: e === "exauce@equipe.local" }]));
   const sha256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
   const lire = () => JSON.parse(localStorage.getItem(CLE) || "[]");
   const ecrire = (l) => localStorage.setItem(CLE, JSON.stringify(l));
