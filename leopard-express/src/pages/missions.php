@@ -15,8 +15,8 @@ $liste = all("SELECT * FROM commande WHERE livreur_id=? ORDER BY statut IN('livr
   <?php if ($suite || ($c['statut'] === 'livree' && $c['paiement'] === 'a_payer')): ?>
   <form method="post" class="d-grid gap-2 mt-2"><?= champ_csrf() ?><input type="hidden" name="action" value="mission"><input type="hidden" name="numero" value="<?= e($c['numero']) ?>">
     <?php if (in_array('incident', $suite, true)): ?><input class="form-control" name="note" placeholder="Remarque (en cas d'incident)"><?php endif ?>
-    <?php foreach ($suite as $s): ?><button class="btn btn-lg <?= $s === 'incident' ? 'btn-outline-danger' : 'btn-orange' ?>" name="statut" value="<?= $s ?>"><?= e(STATUTS[$s][0]) ?></button><?php endforeach ?>
-    <?php if ($c['statut'] === 'livree'): ?><button class="btn btn-lg btn-success" name="statut" value="encaisse">Espèces reçues</button><?php endif ?>
+    <?php foreach ($suite as $s): ?><button class="btn btn-lg <?= $s === 'incident' ? 'btn-noir' : 'btn-orange' ?>" name="statut" value="<?= $s ?>"><?= e(STATUTS[$s][0]) ?></button><?php endforeach ?>
+    <?php if ($c['statut'] === 'livree'): ?><button class="btn btn-lg btn-orange" name="statut" value="encaisse">Espèces reçues</button><?php endif ?>
   </form>
   <?php endif ?>
 </div>

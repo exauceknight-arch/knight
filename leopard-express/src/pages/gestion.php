@@ -20,7 +20,7 @@ $s = one("SELECT COALESCE(SUM(statut='enregistree'),0) nouvelles, COALESCE(SUM(s
       <?php foreach (SUITE[$c['statut']] as $i => $n): ?><button class="btn btn-sm <?= $i ? 'btn-outline-secondary' : 'btn-orange' ?>" name="statut" value="<?= $n ?>"><?= e(STATUTS[$n][0]) ?></button><?php endforeach ?>
     </form>
     <?php elseif ($c['statut'] === 'livree' && $c['paiement'] === 'a_payer'): ?>
-    <form method="post" class="mt-2"><?= champ_csrf() ?><input type="hidden" name="numero" value="<?= e($c['numero']) ?>"><button class="btn btn-sm btn-success" name="action" value="encaisser">Espèces reçues</button></form>
+    <form method="post" class="mt-2"><?= champ_csrf() ?><input type="hidden" name="numero" value="<?= e($c['numero']) ?>"><button class="btn btn-sm btn-orange" name="action" value="encaisser">Espèces reçues</button></form>
     <?php endif ?>
   </div>
 <?php endforeach; if (!$commandes) echo '<div class="carte text-secondary">Aucune commande reçue.</div>'; ?>

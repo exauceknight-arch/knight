@@ -1,6 +1,6 @@
 <div class="porte">
   <div class="vitrine">
-    <img src="assets/logo.svg" alt="" width="96" height="96">
+    <img src="assets/logo.png" alt="Logo Léopard Express" width="360" height="162">
     <h1>Rejoignez-<b>nous</b></h1>
     <p>Un compte suffit pour envoyer et suivre vos colis.</p>
   </div>

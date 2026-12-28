@@ -1,6 +1,6 @@
 <div class="porte">
   <div class="vitrine">
-    <img src="assets/logo.svg" alt="" width="96" height="96">
+    <img src="assets/logo.png" alt="Logo Léopard Express" width="360" height="162">
     <h1>Léopard <b>Express</b></h1>
     <p>Commandez, payez et suivez vos livraisons à Kinshasa. La confiance en mouvement.</p>
   </div>

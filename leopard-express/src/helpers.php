@@ -2,14 +2,14 @@
 declare(strict_types=1);
 
 const STATUTS = [
-    'enregistree' => ['Commande enregistrée', 'bi-receipt', 'secondary'],
+    'enregistree' => ['Commande enregistrée', 'bi-receipt', 'light'],
     'confirmee' => ['Commande confirmée', 'bi-check2-circle', 'primary'],
     'affectee' => ['Livreur affecté', 'bi-person-check', 'primary'],
     'ramassage' => ['Ramassage en cours', 'bi-geo-alt', 'warning'],
     'recupere' => ['Colis récupéré', 'bi-box-seam', 'warning'],
     'en_cours' => ['En cours de livraison', 'bi-truck', 'warning'],
-    'livree' => ['Livrée', 'bi-check-circle-fill', 'success'],
-    'incident' => ['Échec ou incident de livraison', 'bi-exclamation-triangle', 'danger'],
+    'livree' => ['Livrée', 'bi-check-circle-fill', 'warning'],
+    'incident' => ['Échec ou incident de livraison', 'bi-exclamation-triangle', 'dark'],
     'annulee' => ['Commande annulée', 'bi-x-circle', 'dark'],
 ];
 /** Passages autorisés : le personnel ne peut pas sauter d'étape. */
