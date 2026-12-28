@@ -78,4 +78,4 @@ const TRANSITIONS = {
 };
 const OPERATEURS = ["M-Pesa", "Orange Money", "Airtel Money"];
 
-module.exports = { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS };
+if (typeof module !== "undefined") module.exports = { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS };
