@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Démonstration — Administration commune (TP)</title>
+  <link rel="icon" href="drapeau.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bandeau-demo">Travail pratique d'école — démonstration, ce n'est pas un site officiel de l'État</div>
+  <div class="drapeau"></div>
+  <header class="entete">
+    <img class="flag" src="drapeau.svg" alt="Drapeau de la RDC">
+    <div><span class="pays">Administration commune</span><span>Attestations en ligne — démonstration</span></div>
+  </header>
+  <main>
+    <div class="non-imprime">
+      <p class="info">Utilisez uniquement des <strong>noms fictifs</strong>. Rien n'est envoyé ni enregistré : le document est créé dans votre navigateur et n'a aucune valeur.</p>
+      <div class="carte"><label>Document <select id="doc"></select></label>
+        <form id="infos"></form>
+        <p><button id="imprimer" type="button">Imprimer / enregistrer en PDF</button></p></div>
+    </div>
+    <div id="apercu" class="feuille"></div>
+  </main>
+  <script src="documents.js"></script>
+  <script src="modeles.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>
