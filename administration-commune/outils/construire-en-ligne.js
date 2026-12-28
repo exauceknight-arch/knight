@@ -11,7 +11,7 @@ function remplacer(s, ancien, nouveau) {
 }
 fs.mkdirSync(path.join(racine, "en-ligne"), { recursive: true });
 
-for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serveur.js", "site/drapeau.svg", "site/manifest.webmanifest", "site/sw.js", "site/installer.js"]) ecrire(path.basename(f), lire(f));
+for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serveur.js", "site/drapeau.svg", "site/manifest.webmanifest", "site/sw.js", "site/installer.js", "site/armoiries.js", "site/securite.js", "site/comptes.js"]) ecrire(path.basename(f), lire(f));
 for (const f of ["site/icone-192.png", "site/icone-512.png"]) fs.writeFileSync(path.join(racine, "en-ligne", path.basename(f)), fs.readFileSync(path.join(racine, f)));
 ecrire("style.css", remplacer(lire("site/style.css"), "url(/drapeau.svg)", "url(drapeau.svg)"));
 
@@ -26,8 +26,11 @@ for (const page of ["index", "naissance", "deces", "bonne-vie", "suivi", "verifi
   s = remplacer(s, 'href="style.css"', `href="style.css?v=${V}"`);
   s = remplacer(s, '<span id="installer" hidden>', `${NOTE}<span id="installer" hidden>`);
   s = s.replace('<strong id="commune">Administration commune</strong>', '<strong id="commune">Commune de démonstration</strong>');
-const fichiers = ["documents.js", "modeles.js", "faux-serveur.js", page === "agent" ? "agent.js" : "citoyen.js"];
-  s = s.replace(/  <script src="modeles\.js"><\/script>\n  <script src="citoyen\.js"><\/script>|  <script src="agent\.js"><\/script>/, "  " + fichiers.map(script).join("\n  "));
+let fichiers, motif;
+  if (page === "securite") { fichiers = ["documents.js", "faux-serveur.js", "securite.js"]; motif = /  <script src="securite\.js"><\/script>/; }
+  else if (page === "comptes") { fichiers = ["documents.js", "faux-serveur.js", "comptes.js"]; motif = /  <script src="documents\.js"><\/script>\n  <script src="comptes\.js"><\/script>/; }
+  else { fichiers = ["documents.js", "modeles.js", "faux-serveur.js", page === "agent" ? "agent.js" : "citoyen.js"]; motif = /  <script src="modeles\.js"><\/script>\n  <script src="citoyen\.js"><\/script>|  <script src="agent\.js"><\/script>/; }
+  s = remplacer(s, motif.exec(s)[0], "  " + fichiers.map(script).join("\n  "));
   ecrire(`${page}.html`, s);
 }
 

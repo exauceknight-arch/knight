@@ -14,7 +14,8 @@ const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
   ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte", "comptes"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"],
-  "/installer.js": ["installer.js", "text/javascript"], "/sw.js": ["sw.js", "application/javascript"],
+  "/documents.js": ["../serveur/documents.js", "text/javascript"], "/securite.js": ["securite.js", "text/javascript"], "/comptes.js": ["comptes.js", "text/javascript"],
+  "/installer.js": ["installer.js", "text/javascript"], "/armoiries.js": ["armoiries.js", "text/javascript"], "/sw.js": ["sw.js", "application/javascript"],
   "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
   "/icone-192.png": ["icone-192.png", "image/png"], "/icone-512.png": ["icone-512.png", "image/png"]
 };
@@ -34,7 +35,7 @@ function texte(v, nom, requis = true, max = 200) {
   const s = typeof v === "string" ? v.trim() : "";
   if (requis && !s) throw new Erreur(400, `Champ obligatoire : ${nom}`);
   if (s.length > max) throw new Erreur(400, `Champ trop long : ${nom}`);
-  if (SUSPECT.test(s)) throw new Erreur(400, `Caractères non autorisés : ${nom}`);
+  if (SUSPECT.test(s)) { console.warn(`[sécurité] caractères interdits dans le champ « ${nom} »`); throw new Erreur(400, `Caractères non autorisés : ${nom}`); }
   return s;
 }
 function lireChamps(doc, source, agent) {
@@ -153,7 +154,9 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const c = db.prepare("SELECT * FROM citoyens WHERE email = ?").get(email);
       if (!verifier(String(b.motDePasse || ""), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) {
-        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n: e.n + 1, debut: e.debut } : { n: 1, debut: Date.now() });
+        const n = (e && Date.now() - e.debut < 900000 ? e.n : 0) + 1;
+        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n, debut: e.debut } : { n: 1, debut: Date.now() });
+        console.warn(`[sécurité] connexion citoyen refusée : ${email} depuis ${req.socket.remoteAddress} (essai ${n})`);
         throw new Erreur(401, "E-mail ou mot de passe incorrect");
       }
       echecs.delete(cle);
@@ -251,7 +254,9 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const a = db.prepare("SELECT * FROM agents WHERE email = ?").get(email);
       if (!verifier(String(b.motDePasse || ""), a ? a.mot_de_passe : FAUX) || !a || !a.actif) {
-        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n: e.n + 1, debut: e.debut } : { n: 1, debut: Date.now() });
+        const n = (e && Date.now() - e.debut < 900000 ? e.n : 0) + 1;
+        echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n, debut: e.debut } : { n: 1, debut: Date.now() });
+        console.warn(`[sécurité] connexion agent refusée : ${email} depuis ${req.socket.remoteAddress} (essai ${n})`);
         throw new Erreur(401, "E-mail ou mot de passe incorrect");
       }
       echecs.delete(cle);
@@ -366,6 +371,8 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
   return http.createServer(async (req, res) => {
     const entetes = {
       "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       ...(urlPublique.startsWith("https://") ? { "Strict-Transport-Security": "max-age=31536000" } : {})
     };
     const json = (code, data, plus) => { res.writeHead(code, { ...entetes, ...plus, "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(data)); };
