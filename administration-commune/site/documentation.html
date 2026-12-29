@@ -22,11 +22,11 @@
   <nav><a href="./">Accueil</a><a href="naissance.html">Attestation de naissance</a><a href="deces.html">Acte de décès</a><a href="bonne-vie.html">Bonne vie et mœurs</a><a href="suivi.html">Suivre ma demande</a><a href="verifier.html">Vérifier un document</a><a href="agent.html">Espace agents</a><a href="documentation.html" aria-current="page">Documentation</a></nav>
   <main>
     <h1>Documentation technique — base de données</h1>
-    <p class="muted">MCD, MLD, MOD et MPD du projet (méthode Merise).
+    <p class="muted">MCD, MLD et MPD du projet (méthode Merise).
       Le site qui tourne réellement (<code>serveur/</code>) utilise SQLite, embarqué dans l'application sans serveur
       externe à installer. Le MPD ci-dessous est en revanche écrit en SQL MySQL, pour la partie « physique » du
       dossier ; la table technique <code>Historique</code> (suivi des changements de statut) n'apparaît pas dans
-      ces quatre schémas, pour rester simple — elle existe dans l'application réelle mais n'est pas une donnée
+      ces schémas, pour rester simple — elle existe dans l'application réelle mais n'est pas une donnée
       métier du modèle.</p>
 
     <div class="carte">
@@ -40,12 +40,7 @@
     </div>
 
     <div class="carte">
-      <h2>3. MOD — Modèle Organisationnel des Données (des traitements)</h2>
-      <p><img src="mod.png" alt="Schéma du MOD" style="max-width:100%;height:auto;border:1px solid var(--bord);border-radius:8px"></p>
-    </div>
-
-    <div class="carte">
-      <h2>4. MPD — Modèle Physique de Données (MySQL)</h2>
+      <h2>3. MPD — Modèle Physique de Données (MySQL)</h2>
       <p><img src="mpd.png" alt="Schéma du MPD" style="max-width:100%;height:auto;border:1px solid var(--bord);border-radius:8px"></p>
     </div>
   </main>

@@ -18,7 +18,7 @@ const PAGES = {
   "/installer.js": ["installer.js", "text/javascript"], "/armoiries.js": ["armoiries.js", "text/javascript"], "/sw.js": ["sw.js", "application/javascript"],
   "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
   "/icone-192.png": ["icone-192.png", "image/png"], "/icone-512.png": ["icone-512.png", "image/png"],
-  "/mcd.png": ["mcd.png", "image/png"], "/mld.png": ["mld.png", "image/png"], "/mod.png": ["mod.png", "image/png"], "/mpd.png": ["mpd.png", "image/png"]
+  "/mcd.png": ["mcd.png", "image/png"], "/mld.png": ["mld.png", "image/png"], "/mpd.png": ["mpd.png", "image/png"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
 const SIGNATURES = { "application/pdf": "25504446", "image/jpeg": "ffd8ff", "image/png": "89504e47" };

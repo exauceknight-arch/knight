@@ -12,7 +12,7 @@ function remplacer(s, ancien, nouveau) {
 fs.mkdirSync(path.join(racine, "en-ligne"), { recursive: true });
 
 for (const f of ["serveur/documents.js", "serveur/modeles.js", "outils/faux-serveur.js", "site/drapeau.svg", "site/manifest.webmanifest", "site/sw.js", "site/installer.js", "site/armoiries.js", "site/securite.js", "site/comptes.js"]) ecrire(path.basename(f), lire(f));
-for (const f of ["site/icone-192.png", "site/icone-512.png", "site/mcd.png", "site/mld.png", "site/mod.png", "site/mpd.png"]) fs.writeFileSync(path.join(racine, "en-ligne", path.basename(f)), fs.readFileSync(path.join(racine, f)));
+for (const f of ["site/icone-192.png", "site/icone-512.png", "site/mcd.png", "site/mld.png", "site/mpd.png"]) fs.writeFileSync(path.join(racine, "en-ligne", path.basename(f)), fs.readFileSync(path.join(racine, f)));
 ecrire("style.css", remplacer(lire("site/style.css"), "url(/drapeau.svg)", "url(drapeau.svg)"));
 
 // Numéro de version ajouté aux fichiers, pour que les navigateurs ne gardent pas l'ancien.

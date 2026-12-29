@@ -6,30 +6,39 @@
   const CLE_CITOYENS = "admin-commune-demo-citoyens";
   const CLE_CITOYEN_CONNECTE = "admin-commune-demo-citoyen";
   const CLE_MOTS_DE_PASSE = "admin-commune-demo-mdp-agents"; // mots de passe changés par les agents eux-mêmes
+  const CLE_AGENTS_EXTRA = "admin-commune-demo-agents-extra"; // comptes créés depuis la page Comptes
+  const CLE_AGENTS_ETAT = "admin-commune-demo-agents-etat"; // actif / désactivé, par e-mail
   const COMMUNE = "Commune de démonstration";
   // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
   // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
   const EMPREINTES = {
     "principal@commune.local": "b308bd15f642cd7a5830944a0cea7edcb8f59d0373ba502d454e23b9b4a3ab02",
-    "heritier@equipe.local": "b85fac7ba0c2b4071a1a83adca2b4c5f175513f8d4afa2b2fcec3d0ee1e07615",
-    "john.kalubadi@equipe.local": "0b7ee69edb8eaafe6d01b9359f472f5f0fa0ad0ae26a7c51ddcb50558853d4fa",
-    "jeanpaul.beya@equipe.local": "ebf07d1b4e03d9ffb3a6bd1836a56a7a8308243b9cd803582373d781a0eef614",
-    "anthony@equipe.local": "2c39b0f8983f53463e520e3db5cef0f5e17e5fd547d3a7a938ee42735f143515",
-    "admin-reserve1@equipe.local": "90a9d1ea14d18c851a783d0e8ac99cd317a0df70620bb7f055ac08414e4f2896",
-    "admin-reserve2@equipe.local": "c9c23540f4a904a93daa6a34618a09e6a98a3016e1a40be127bf49e7d891f20a",
-    "admin-reserve3@equipe.local": "de45c3199ad13f9fe5482200367a39da40a22ae474dd888d45fc4c58c07f8133",
-    "admin-reserve4@equipe.local": "36a7d3fc1a21ec7e25fe42c3aa293b56cd1d806ecb4985f430b891afcc5876c9",
-    "admin-reserve5@equipe.local": "e11e1253edb83b7784ab4a571e98ef29f59add53b8fe9c88b9fbabd81804ca3d"
+    "heritier@equipe.local": "128d1b1ebfe80b6713d0569d1c8ec93db3b018372946087fee785fe41dc94e83",
+    "john.kalubadi@equipe.local": "2486696addfc2f6177b8bb0192dac63b4a6dbf600760a63659f09b97304052f7",
+    "jeanpaul.beya@equipe.local": "0b8a10ae18e6393a4cb6f3c453cc1922770cbb34b5f019121d28e4c44d8c2dfd",
+    "anthony@equipe.local": "31b0755c9f94986967ed7a098e42be8947573a70d9f52fe95d898ce6a3541870",
+    "admin-reserve1@equipe.local": "ed73345c935d7efc45147e987f8324f89650eb7c699ef014f3cc9843f71d89e4",
+    "admin-reserve2@equipe.local": "0b2878086135a4ac107a430dcb915fe3276a3f009131c5947db4c5505afd4d70",
+    "admin-reserve3@equipe.local": "ea6ade819180f36d9c8a9408fd8061442d1bf0eef0446f162ac97b9f19de979e",
+    "admin-reserve4@equipe.local": "4f8de398bf6ddce1993195ef1d8c88167f6961da23d7b07ba28103f97cd9b170",
+    "admin-reserve5@equipe.local": "b64aa200751d06ebedc45e471b1109e780ea664d7b0cf541299671bf64d96312"
   };
-  // Un agent qui change son mot de passe (voir /api/agent/motdepasse) écrase son empreinte ici,
-  // dans le stockage du navigateur : ça n'efface pas EMPREINTES ci-dessus, juste cette démo.
-  Object.assign(EMPREINTES, JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}"));
   const NOMS = {
     "principal@commune.local": "Tshiyoyo Ilunga Exauce", "heritier@equipe.local": "Mukwanga Mbulungu Heritier",
     "john.kalubadi@equipe.local": "Kalubadi Kalubadi John", "jeanpaul.beya@equipe.local": "Beya Longo Jean-Paul",
     "anthony@equipe.local": "Basukisa Lendo Anthony"
   };
-  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e) => [e, { nom: NOMS[e] || `Administrateur (réserve)`, service: "admin", principal: e === "principal@commune.local" }]));
+  // Comptes créés depuis la page Comptes (admin) : persistés dans le navigateur.
+  for (const a of JSON.parse(localStorage.getItem(CLE_AGENTS_EXTRA) || "[]")) NOMS[a.email] = a.nom;
+  // Un agent qui change son mot de passe (voir /api/agent/motdepasse), ou un compte créé par l'admin,
+  // écrase/ajoute son empreinte ici, dans le stockage du navigateur : ça n'efface pas EMPREINTES ci-dessus,
+  // juste cette démo.
+  Object.assign(EMPREINTES, JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}"));
+  const ETATS = JSON.parse(localStorage.getItem(CLE_AGENTS_ETAT) || "{}");
+  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e) => [e, {
+    nom: NOMS[e] || `Administrateur (réserve)`, service: "admin",
+    principal: e === "principal@commune.local", actif: ETATS[e] !== 0
+  }]));
   const sha256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
   const lire = () => JSON.parse(localStorage.getItem(CLE) || "[]");
   const ecrire = (l) => localStorage.setItem(CLE, JSON.stringify(l));
@@ -59,7 +68,7 @@
     return c;
   };
 
-  function traiter(chemin, q, b) {
+  async function traiter(chemin, q, b) {
     const l = lire();
     const fin = (r) => { ecrire(l); return r; };
     if (chemin === "/api/catalogue") return { commune: COMMUNE, services: SERVICES, documents: DOCUMENTS, statuts: STATUTS, operateurs: OPERATEURS };
@@ -134,7 +143,7 @@
     }
     if (chemin === "/api/agent/connexion") {
       const email = String(b.email || "").trim().toLowerCase();
-      if (!AGENTS[email] || b.empreinte !== EMPREINTES[email]) echec(401, "E-mail ou mot de passe incorrect");
+      if (!AGENTS[email] || b.empreinte !== EMPREINTES[email] || !AGENTS[email].actif) echec(401, "E-mail ou mot de passe incorrect");
       sessionStorage.setItem(CLE, email);
       return { agent: AGENTS[email] };
     }
@@ -150,6 +159,50 @@
       return { ok: true };
     }
     if (chemin === "/api/agent/identite") return { agent: agent() };
+    if (chemin === "/api/admin/agents" && !b.email) { // GET : liste des comptes
+      if (!agent().principal) echec(403, "Réservé au compte principal");
+      return { agents: Object.entries(AGENTS).map(([email, a]) => ({ id: email, email, nom: a.nom, service: a.service, principal: a.principal, actif: a.actif })) };
+    }
+    if (chemin === "/api/admin/agents") { // POST : création d'un compte
+      if (!agent().principal) echec(403, "Réservé au compte principal");
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!emailValide(email)) echec(400, "E-mail invalide");
+      if (!String(b.nom || "").trim()) echec(400, "Indiquez un nom");
+      if (AGENTS[email]) echec(409, "Un compte existe déjà avec cet e-mail");
+      const motDePasse = hexa(7);
+      const empreinte = await sha256(motDePasse);
+      EMPREINTES[email] = empreinte; NOMS[email] = b.nom; AGENTS[email] = { nom: b.nom, service: "admin", principal: false, actif: true };
+      const extra = JSON.parse(localStorage.getItem(CLE_AGENTS_EXTRA) || "[]");
+      extra.push({ email, nom: b.nom });
+      localStorage.setItem(CLE_AGENTS_EXTRA, JSON.stringify(extra));
+      const mdp = JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}");
+      mdp[email] = empreinte;
+      localStorage.setItem(CLE_MOTS_DE_PASSE, JSON.stringify(mdp));
+      return { email, motDePasse };
+    }
+    if (chemin === "/api/admin/agents/motdepasse") {
+      if (!agent().principal) echec(403, "Réservé au compte principal");
+      const email = String(b.id || "").trim().toLowerCase();
+      if (!AGENTS[email]) echec(404, "Compte introuvable");
+      const motDePasse = hexa(7);
+      const empreinte = await sha256(motDePasse);
+      EMPREINTES[email] = empreinte;
+      const mdp = JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}");
+      mdp[email] = empreinte;
+      localStorage.setItem(CLE_MOTS_DE_PASSE, JSON.stringify(mdp));
+      return { email, motDePasse };
+    }
+    if (chemin === "/api/admin/agents/actif") {
+      if (!agent().principal) echec(403, "Réservé au compte principal");
+      const email = String(b.id || "").trim().toLowerCase();
+      if (!AGENTS[email]) echec(404, "Compte introuvable");
+      if (AGENTS[email].principal) echec(400, "Vous ne pouvez pas désactiver le compte principal");
+      AGENTS[email].actif = !!b.actif;
+      const etats = JSON.parse(localStorage.getItem(CLE_AGENTS_ETAT) || "{}");
+      etats[email] = b.actif ? 1 : 0;
+      localStorage.setItem(CLE_AGENTS_ETAT, JSON.stringify(etats));
+      return { ok: true };
+    }
     if (chemin === "/api/agent/demandes") return { agent: agent(), demandes: l.filter(voit) };
     if (chemin === "/api/agent/demande") return vueAgent(duService(l, q.get("ref")));
     if (chemin === "/api/agent/statut") {
@@ -186,7 +239,7 @@
         corps.nouvelleEmpreinte = await sha256(String(corps.nouveauMotDePasse || "").trim());
       }
       if (["/api/compte/inscription", "/api/compte/connexion"].includes(u.pathname) && corps.motDePasse) corps.empreinteCitoyen = await sha256(String(corps.motDePasse).trim());
-      data = traiter(u.pathname, u.searchParams, corps);
+      data = await traiter(u.pathname, u.searchParams, corps);
     }
     catch (e) { statut = e.code || 500; data = { erreur: e.message }; }
     return new Response(JSON.stringify(data), { status: statut, headers: { "content-type": "application/json" } });
