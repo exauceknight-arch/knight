@@ -58,9 +58,9 @@ function inscription() {
     <p class="muted">Facultatif : une demande reste possible sans compte, avec votre numéro de suivi et votre téléphone.
       Un compte retrouve vos demandes automatiquement.</p>
     <form id="f" class="carte"><label>Nom complet <input name="nom" required></label>
-      <label>E-mail <input name="email" type="email" required autocomplete="username"></label>
+      <label>E-mail <input name="email" type="email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label>Téléphone <input name="telephone" type="tel" required></label>
-      <label>Mot de passe (8 caractères au minimum) <input name="motDePasse" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Mot de passe (8 caractères au minimum) <input name="motDePasse" type="password" required minlength="8" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <p class="erreur"></p><button>Créer mon compte</button></form>
     <p>Déjà un compte ? <a href="connexion.html">Se connecter</a></p>`;
   envoyer("f", async () => { await api("/api/compte/inscription", form("f")); location.href = "mon-compte.html"; });
@@ -68,8 +68,8 @@ function inscription() {
 
 function connexionCompte() {
   vue.innerHTML = `<h1>Se connecter</h1>
-    <form id="f" class="carte"><label>E-mail <input name="email" type="email" required autocomplete="username"></label>
-      <label>Mot de passe <input name="motDePasse" type="password" required autocomplete="current-password"></label>
+    <form id="f" class="carte"><label>E-mail <input name="email" type="email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label>Mot de passe <input name="motDePasse" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <p class="erreur"></p><button>Se connecter</button></form>
     <p>Pas encore de compte ? <a href="inscription.html">En créer un</a></p>`;
   envoyer("f", async () => { await api("/api/compte/connexion", form("f")); location.href = "mon-compte.html"; });
