@@ -189,8 +189,6 @@ function montrer(d) {
       Dossier au ${esc(cat.services[d.service].titre.toLowerCase())}, responsable : ${esc(cat.services[d.service].responsable)}.<br>
       ${ouvert ? `Réponse attendue au plus tard le ${jour(d.date_limite)}${d.date_limite < Date.now() ? ' <span class="statut retard">en retard</span>' : ""}.` : ""}</p>
     ${dernier ? `<p class="info">${esc(dernier.message)}</p>` : ""}
-    ${ouvert ? `<form id="piece"><label>Envoyer une pièce (PDF, JPEG ou PNG, 5 Mo maximum) — ${d.pieces} envoyée(s)
-      <input type="file" name="fichier" accept=".pdf,.jpg,.jpeg,.png" required></label><p class="erreur"></p><button>Envoyer</button></form>` : ""}
     ${d.statut === "prete" && !d.paye ? `<form id="payer"><p>Votre document est prêt. Montant : <strong>$${doc.tarif}</strong></p>
       <p class="info">Démonstration : aucun argent n'est débité.</p>
       <label>Moyen de paiement <select name="operateur">${cat.operateurs.map((o) => `<option>${esc(o)}</option>`).join("")}</select></label>
@@ -198,11 +196,6 @@ function montrer(d) {
     ${d.paye ? `<form id="pdf"><p class="erreur"></p><button>Voir et imprimer le document</button></form>` : ""}
     <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])}${h.message ? ` : ${esc(h.message)}` : ""}</li>`).join("")}</ul></div>`;
 
-  if (document.getElementById("piece")) envoyer("piece", async () => {
-    const f = document.querySelector("[name=fichier]").files[0];
-    if (f.size > 5 * 1024 * 1024) throw new Error("Fichier trop volumineux (5 Mo maximum)");
-    montrer(await api("/api/pieces", { ...acces, nom: f.name, contenu: await base64(f) }));
-  });
   if (document.getElementById("payer")) envoyer("payer", async () => montrer(await api("/api/paiement", { ...acces, ...form("payer") })));
   if (document.getElementById("pdf")) envoyer("pdf", async () => { location.href = `verifier.html?code=${d.code}`; });
 }
