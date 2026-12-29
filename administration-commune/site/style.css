@@ -1,7 +1,11 @@
 :root { --bleu:#00529b; --ciel:#007fff; --rouge:#ce1021; --jaune:#f7d618; --fond:#f4f6f9; --bord:#d8dee6; font-family: system-ui, sans-serif; color:#1d2733; background:var(--fond); }
 * { box-sizing: border-box; }
 body { margin:0; line-height:1.5; }
-.bandeau-demo { background:#222; color:#fff; text-align:center; font-size:.8rem; padding:4px 10px; }
+.bandeau-demo { position:fixed; top:8px; right:8px; z-index:500; background:rgba(20,20,20,.88); color:#fff; font-size:.72rem; font-weight:700; padding:6px 12px; border-radius:999px; cursor:default; max-width:62px; overflow:hidden; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.25); transition:max-width .25s ease; }
+.bandeau-demo .d-long { display:none; }
+.bandeau-demo:hover, .bandeau-demo:focus, .bandeau-demo:focus-within { max-width:460px; }
+.bandeau-demo:hover .d-court, .bandeau-demo:focus .d-court, .bandeau-demo:focus-within .d-court { display:none; }
+.bandeau-demo:hover .d-long, .bandeau-demo:focus .d-long, .bandeau-demo:focus-within .d-long { display:inline; }
 .drapeau { height:8px; background:linear-gradient(var(--ciel) 0 0) left/60% 100% no-repeat, linear-gradient(90deg, var(--ciel) 60%, var(--jaune) 60% 68%, var(--rouge) 68% 92%, var(--jaune) 92%); }
 .entete { background:#fff; display:flex; align-items:center; gap:14px; padding:14px max(16px, calc((100% - 860px) / 2)); }
 .entete img { height:76px; width:auto; }
