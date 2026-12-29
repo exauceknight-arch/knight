@@ -15,6 +15,7 @@ const EQUIPE = [
   { email: "john.kalubadi@equipe.local", nom: "Kalubadi Kalubadi John", motDePasse: "JohnK2026Admin" },
   { email: "jeanpaul.beya@equipe.local", nom: "Beya Longo Jean-Paul", motDePasse: "JeanPaul2026Admin" },
   { email: "anthony@equipe.local", nom: "Basukisa Lendo Anthony", motDePasse: "Anthony2026Admin" },
+  { email: "ange@equipe.local", nom: "Ange", motDePasse: "Ange2026Admin" },
 ];
 
 const db = ouvrir(process.env.BASE || path.join(__dirname, "..", "donnees", "commune.sqlite"));
@@ -24,8 +25,8 @@ for (const membre of EQUIPE) {
   creerAgent(db, { email: membre.email, nom: membre.nom, service: "admin", motDePasse, principal: !!membre.principal });
   console.log(`${membre.email}   ${motDePasse}   ${membre.nom}${membre.principal ? " (compte principal)" : ""}`);
 }
-// 5 comptes de réserve, pour le reste de l'équipe (10 personnes au total).
-for (let n = 1; n <= 5; n++) {
+// 4 comptes de réserve, pour le reste de l'équipe (10 personnes au total).
+for (let n = 2; n <= 5; n++) {
   const email = `admin-reserve${n}@equipe.local`;
   if (db.prepare("SELECT 1 FROM agents WHERE email = ?").get(email)) { console.log(`${email} existe déjà`); continue; }
   const motDePasse = `Reserve${n}2026Admin`;
