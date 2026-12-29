@@ -20,11 +20,11 @@ async function charger() {
         <button data-actif="${a.id}" data-vers="${a.actif ? 0 : 1}">${a.actif ? "Désactiver" : "Réactiver"}</button>`}</td></tr>`).join("")}
     </table></div>`;
   document.querySelectorAll("[data-reset]").forEach((b) => b.onclick = async () => {
-    const r = await api("/api/admin/agents/motdepasse", { id: Number(b.dataset.reset) });
+    const r = await api("/api/admin/agents/motdepasse", { id: b.dataset.reset });
     alert(`Nouveau mot de passe pour ${r.email} :\n${r.motDePasse}\n\nNotez-le, il ne sera plus affiché.`);
   });
   document.querySelectorAll("[data-actif]").forEach((b) => b.onclick = async () => {
-    await api("/api/admin/agents/actif", { id: Number(b.dataset.actif), actif: Number(b.dataset.vers) });
+    await api("/api/admin/agents/actif", { id: b.dataset.actif, actif: Number(b.dataset.vers) });
     charger();
   });
 }
