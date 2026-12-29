@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knight : outils pour apprendre la musique</title>
+<meta name="description" content="Outils gratuits pour apprendre la musique avec le micro : accordeur de guitare, recherche de chanson par mélodie ou paroles, piano qui rejoue votre voix.">
+<style>
+  :root{--bg:#0b1020;--card:#151b30;--line:#26304d;--txt:#e8ecf8;--mut:#9aa5c7;--acc:#6366f1}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+  header{text-align:center;padding:48px 18px 28px;background:linear-gradient(180deg,#141a3a,var(--bg))}
+  h1{margin:0;font-size:2.1rem}
+  header p{color:var(--mut);max-width:520px;margin:10px auto 0}
+  main{max-width:860px;margin:auto;padding:10px 16px 40px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  a.card,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--txt);transition:transform .15s,border-color .15s}
+  a.card:hover{transform:translateY(-3px);border-color:var(--acc)}
+  .ico{font-size:2.2rem}
+  .card h2{margin:0;font-size:1.15rem}
+  .card p{margin:0;color:var(--mut);font-size:.92rem}
+  .tag{align-self:flex-start;font-size:.75rem;padding:3px 10px;border-radius:99px;background:#1e293b;color:#a5b4fc}
+  .tag.free{background:#14532d;color:#bbf7d0}
+  .soon{opacity:.75}
+  h3{margin:32px 0 12px}
+  .steps{color:var(--mut);padding-left:20px}
+  footer{text-align:center;color:var(--mut);font-size:.82rem;padding:24px 16px 40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ Knight</h1>
+  <p>Des outils pour apprendre la musique avec le micro de votre téléphone ou de votre ordinateur.</p>
+</header>
+<main>
+  <div class="grid">
+    <a class="card" href="accordeur.html">
+      <div class="ico">🎸</div>
+      <h2>Accordeur de guitare</h2>
+      <p>Jouez une corde : il affiche la note et vous dit s'il faut serrer ou desserrer. Notes de référence, mode guidé corde par corde.</p>
+      <span class="tag free">Gratuit · Premium 1 $/mois</span>
+    </a>
+    <a class="card" href="chanson.html">
+      <div class="ico">🎵</div>
+      <h2>Quelle est cette chanson ?</h2>
+      <p>Fredonnez une mélodie ou chantez quelques mots : le logiciel cherche la chanson et ouvre la recherche sur YouTube.</p>
+      <span class="tag free">Gratuit</span>
+    </a>
+    <a class="card" href="piano.html">
+      <div class="ico">🎹</div>
+      <h2>Piano qui suit votre mélodie</h2>
+      <p>Chantez, le piano rejoue vos notes. Apprenez aussi des mélodies connues touche par touche.</p>
+      <span class="tag free">Gratuit</span>
+    </a>
+    <div class="card soon">
+      <div class="ico">🎓</div>
+      <h2>Knight Academy</h2>
+      <p>Des formations en ligne : Python, réparation de PC, réseaux, cybersécurité, anglais, art oratoire.</p>
+      <span class="tag">Bientôt · mai 2027</span>
+    </div>
+  </div>
+
+  <h3>Pour bien utiliser ces outils</h3>
+  <ol class="steps">
+    <li>Ouvrez la page directement dans Chrome, Edge ou Firefox, pas dans une application qui affiche un aperçu.</li>
+    <li>Autorisez le micro quand le navigateur le demande.</li>
+    <li>Placez-vous dans un endroit calme et jouez ou chantez une note à la fois.</li>
+  </ol>
+</main>
+<footer>© Knight · L'accordeur, le piano et la recherche par mélodie analysent le son dans votre navigateur. Seule la recherche par paroles utilise la reconnaissance vocale de votre navigateur, qui peut envoyer le son à son fournisseur.</footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comptes administrateurs — Administration commune</title>
+  <link rel="icon" href="drapeau.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0a3d91">
+  <link rel="stylesheet" href="style.css?v=my8kvu2j">
+</head>
+<body data-page="comptes">
+  <div class="bandeau-demo">Démonstration — ce site n'est pas un site officiel de l'État</div>
+  <div class="drapeau"></div>
+  <header class="entete">
+    <img class="flag" src="drapeau.svg" alt="Drapeau de la RDC">
+    <div><span class="pays">République Démocratique du Congo</span>
+      <span>Ville de Kinshasa</span>
+      <strong id="commune">Commune de démonstration</strong></div>
+    <span class="devise">Justice · Paix · Travail</span>
+  </header>
+  <nav><a href="./">Accueil</a><a href="naissance.html">Attestation de naissance</a><a href="deces.html">Acte de décès</a><a href="bonne-vie.html">Bonne vie et mœurs</a><a href="suivi.html">Suivre ma demande</a><a href="securite.html" aria-current="page">Sécurité</a><a href="verifier.html">Vérifier un document</a><a href="agent.html">Espace agents</a></nav>
+  <main>
+    <h1>Comptes administrateurs</h1>
+    <p class="muted">Réservé au compte principal : création, réinitialisation du mot de passe et désactivation.</p>
+    <div class="carte"><h2>Nouveau compte</h2>
+      <form id="nouveau"><label>Nom <input name="nom" required></label>
+        <label>E-mail <input name="email" type="email" required></label>
+        <label>Service <select name="service"><option value="admin">Administrateur</option><option value="etat-civil">État civil</option><option value="population">Population</option></select></label>
+        <p class="erreur"></p><button>Créer le compte</button></form></div>
+    <div id="liste"></div>
+  </main>
+  <footer><div class="drapeau"></div><p>République Démocratique du Congo<br>Tous droits réservés<br><span id="installer" hidden>— <button id="boutonInstaller" type="button">Installer l'application</button></span></p></footer>
+  <script src="documents.js?v=my8kvu2j"></script>
+  <script src="faux-serveur.js?v=my8kvu2j"></script>
+  <script src="comptes.js?v=my8kvu2j"></script>
+  <script src="installer.js"></script>
+</body>
+</html>
