@@ -17,7 +17,7 @@
     "john.kalubadi@equipe.local": "2486696addfc2f6177b8bb0192dac63b4a6dbf600760a63659f09b97304052f7",
     "jeanpaul.beya@equipe.local": "0b8a10ae18e6393a4cb6f3c453cc1922770cbb34b5f019121d28e4c44d8c2dfd",
     "anthony@equipe.local": "31b0755c9f94986967ed7a098e42be8947573a70d9f52fe95d898ce6a3541870",
-    "admin-reserve1@equipe.local": "ed73345c935d7efc45147e987f8324f89650eb7c699ef014f3cc9843f71d89e4",
+    "ange@equipe.local": "d434e00b1fabed7d1ac835cdd8aef299cd15c8d4f3a2d0ac8c9aa88b4815adad",
     "admin-reserve2@equipe.local": "0b2878086135a4ac107a430dcb915fe3276a3f009131c5947db4c5505afd4d70",
     "admin-reserve3@equipe.local": "ea6ade819180f36d9c8a9408fd8061442d1bf0eef0446f162ac97b9f19de979e",
     "admin-reserve4@equipe.local": "4f8de398bf6ddce1993195ef1d8c88167f6961da23d7b07ba28103f97cd9b170",
@@ -26,7 +26,7 @@
   const NOMS = {
     "principal@commune.local": "Tshiyoyo Ilunga Exauce", "heritier@equipe.local": "Mukwanga Mbulungu Heritier",
     "john.kalubadi@equipe.local": "Kalubadi Kalubadi John", "jeanpaul.beya@equipe.local": "Beya Longo Jean-Paul",
-    "anthony@equipe.local": "Basukisa Lendo Anthony"
+    "anthony@equipe.local": "Basukisa Lendo Anthony", "ange@equipe.local": "Ange"
   };
   // Comptes créés depuis la page Comptes (admin) : persistés dans le navigateur.
   for (const a of JSON.parse(localStorage.getItem(CLE_AGENTS_EXTRA) || "[]")) NOMS[a.email] = a.nom;
