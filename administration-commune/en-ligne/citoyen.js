@@ -123,7 +123,7 @@ function demande(choix) {
   vue.innerHTML = `<h1>${esc(d.titre)}</h1>
     <p>$${d.tarif} · réponse sous ${d.delai[0]} à ${d.delai[1]} jours ouvrables</p>
     ${d ? `<div class="carte"><p class="info">Traité par le ${esc(cat.services[d.service].titre.toLowerCase())}.
-      Pièces à préparer (à envoyer après la demande) : ${d.pieces.map(esc).join(" ; ")}.</p>
+      Remplissez le formulaire ci-dessous ; la commune vous recontactera si une pièce complémentaire est nécessaire.</p>
       <form id="infos">${d.champs.filter((c) => !c.agent).map(champ).join("")}</form>
       <form id="f"><label>Votre nom complet * <input name="nom" required></label>
         <label>Votre téléphone * <input name="telephone" type="tel" required></label>
