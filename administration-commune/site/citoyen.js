@@ -91,7 +91,7 @@ async function monCompte() {
 }
 
 function accueil() {
-  vue.innerHTML = `<section class="une"><h1>Vos documents sans vous déplacer</h1>
+  vue.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="vent" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="4"><animate attributeName="baseFrequency" dur="7s" values="0.008 0.03;0.014 0.045;0.008 0.03" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter></svg><section class="une"><h1>Vos documents sans vous déplacer</h1>
     <p>Demandez, suivez, payez et recevez votre document en PDF.</p>
     <a class="bouton" href="#services">Faire une demande</a></section>
     <h2>Ce que nous faisons</h2>
