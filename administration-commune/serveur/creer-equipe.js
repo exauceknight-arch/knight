@@ -7,7 +7,9 @@ const crypto = require("node:crypto");
 const { ouvrir, creerAgent } = require("./db");
 
 const EQUIPE = [
-  { email: "exauce@equipe.local", nom: "Tshiyoyo Ilunga Exauce", principal: true },
+  // Mot de passe fixe pour le compte principal : simple à taper, aucun caractère spécial
+  // (évite les soucis d'autocorrection/majuscule automatique sur mobile).
+  { email: "principal@commune.local", nom: "Tshiyoyo Ilunga Exauce", principal: true, motDePasse: "Commune2026Admin" },
   { email: "heritier@equipe.local", nom: "Mukwanga Mbulungu Heritier" },
   { email: "john.kalubadi@equipe.local", nom: "Kalubadi Kalubadi John" },
   { email: "jeanpaul.beya@equipe.local", nom: "Beya Longo Jean-Paul" },
@@ -17,7 +19,7 @@ const EQUIPE = [
 const db = ouvrir(process.env.BASE || path.join(__dirname, "..", "donnees", "commune.sqlite"));
 for (const membre of EQUIPE) {
   if (db.prepare("SELECT 1 FROM agents WHERE email = ?").get(membre.email)) { console.log(`${membre.email} existe déjà`); continue; }
-  const motDePasse = crypto.randomBytes(9).toString("base64url");
+  const motDePasse = membre.motDePasse || crypto.randomBytes(9).toString("base64url");
   creerAgent(db, { email: membre.email, nom: membre.nom, service: "admin", motDePasse, principal: !!membre.principal });
   console.log(`${membre.email}   ${motDePasse}   ${membre.nom}${membre.principal ? " (compte principal)" : ""}`);
 }

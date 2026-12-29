@@ -5,11 +5,12 @@
   const CLE = "admin-commune-demo";
   const CLE_CITOYENS = "admin-commune-demo-citoyens";
   const CLE_CITOYEN_CONNECTE = "admin-commune-demo-citoyen";
+  const CLE_MOTS_DE_PASSE = "admin-commune-demo-mdp-agents"; // mots de passe changés par les agents eux-mêmes
   const COMMUNE = "Commune de démonstration";
   // Dix comptes d'équipe. Seules les empreintes SHA-256 sont écrites ici, jamais les mots de passe.
   // La vérification se fait dans le navigateur : elle ne protège que cette démonstration.
   const EMPREINTES = {
-    "exauce@equipe.local": "77c182bd5bc9f702feb81c53c6877071047297d497702323fb972cc269d42641",
+    "principal@commune.local": "b308bd15f642cd7a5830944a0cea7edcb8f59d0373ba502d454e23b9b4a3ab02",
     "heritier@equipe.local": "b85fac7ba0c2b4071a1a83adca2b4c5f175513f8d4afa2b2fcec3d0ee1e07615",
     "john.kalubadi@equipe.local": "0b7ee69edb8eaafe6d01b9359f472f5f0fa0ad0ae26a7c51ddcb50558853d4fa",
     "jeanpaul.beya@equipe.local": "ebf07d1b4e03d9ffb3a6bd1836a56a7a8308243b9cd803582373d781a0eef614",
@@ -20,12 +21,15 @@
     "admin-reserve4@equipe.local": "36a7d3fc1a21ec7e25fe42c3aa293b56cd1d806ecb4985f430b891afcc5876c9",
     "admin-reserve5@equipe.local": "e11e1253edb83b7784ab4a571e98ef29f59add53b8fe9c88b9fbabd81804ca3d"
   };
+  // Un agent qui change son mot de passe (voir /api/agent/motdepasse) écrase son empreinte ici,
+  // dans le stockage du navigateur : ça n'efface pas EMPREINTES ci-dessus, juste cette démo.
+  Object.assign(EMPREINTES, JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}"));
   const NOMS = {
-    "exauce@equipe.local": "Tshiyoyo Ilunga Exauce", "heritier@equipe.local": "Mukwanga Mbulungu Heritier",
+    "principal@commune.local": "Tshiyoyo Ilunga Exauce", "heritier@equipe.local": "Mukwanga Mbulungu Heritier",
     "john.kalubadi@equipe.local": "Kalubadi Kalubadi John", "jeanpaul.beya@equipe.local": "Beya Longo Jean-Paul",
     "anthony@equipe.local": "Basukisa Lendo Anthony"
   };
-  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e) => [e, { nom: NOMS[e] || `Administrateur (réserve)`, service: "admin", principal: e === "exauce@equipe.local" }]));
+  const AGENTS = Object.fromEntries(Object.keys(EMPREINTES).map((e) => [e, { nom: NOMS[e] || `Administrateur (réserve)`, service: "admin", principal: e === "principal@commune.local" }]));
   const sha256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
   const lire = () => JSON.parse(localStorage.getItem(CLE) || "[]");
   const ecrire = (l) => localStorage.setItem(CLE, JSON.stringify(l));
@@ -135,6 +139,16 @@
       return { agent: AGENTS[email] };
     }
     if (chemin === "/api/agent/deconnexion") { sessionStorage.removeItem(CLE); return { ok: true }; }
+    if (chemin === "/api/agent/motdepasse") {
+      const email = sessionStorage.getItem(CLE) || echec(401, "Connexion requise");
+      if (b.ancienneEmpreinte !== EMPREINTES[email]) echec(401, "Ancien mot de passe incorrect");
+      if (String(b.nouveauMotDePasse || "").trim().length < 8) echec(400, "Nouveau mot de passe : 8 caractères au minimum");
+      EMPREINTES[email] = b.nouvelleEmpreinte;
+      const tout = JSON.parse(localStorage.getItem(CLE_MOTS_DE_PASSE) || "{}");
+      tout[email] = b.nouvelleEmpreinte;
+      localStorage.setItem(CLE_MOTS_DE_PASSE, JSON.stringify(tout));
+      return { ok: true };
+    }
     if (chemin === "/api/agent/identite") return { agent: agent() };
     if (chemin === "/api/agent/demandes") return { agent: agent(), demandes: l.filter(voit) };
     if (chemin === "/api/agent/demande") return vueAgent(duService(l, q.get("ref")));
@@ -167,6 +181,10 @@
     try {
       const corps = options.body ? JSON.parse(options.body) : {};
       if (u.pathname === "/api/agent/connexion") corps.empreinte = await sha256(String(corps.motDePasse || "").trim());
+      if (u.pathname === "/api/agent/motdepasse") {
+        corps.ancienneEmpreinte = await sha256(String(corps.ancienMotDePasse || "").trim());
+        corps.nouvelleEmpreinte = await sha256(String(corps.nouveauMotDePasse || "").trim());
+      }
       if (["/api/compte/inscription", "/api/compte/connexion"].includes(u.pathname) && corps.motDePasse) corps.empreinteCitoyen = await sha256(String(corps.motDePasse).trim());
       data = traiter(u.pathname, u.searchParams, corps);
     }

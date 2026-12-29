@@ -33,6 +33,7 @@ async function liste() {
   document.getElementById("titre").textContent = `${cat.services[r.agent.service]?.titre || "Administration (les deux services)"} — ${r.agent.nom}`;
   document.getElementById("lienSecurite").hidden = r.agent.service !== "admin";
   document.getElementById("lienComptes").hidden = !r.agent.principal;
+  document.getElementById("monMdp").hidden = false;
   document.getElementById("sortir").hidden = false;
   vue.innerHTML = `<h1>Demandes</h1>
     <div class="carte tableau">${r.demandes.length ? `<table><tr><th>N°</th><th>Document</th><th>Demandeur</th><th>Limite</th><th>Statut</th></tr>
@@ -71,5 +72,28 @@ function detail(d) {
   zone.scrollIntoView();
 }
 
+function monMotDePasse() {
+  vue.innerHTML = `<form id="f" class="carte"><h1>Changer mon mot de passe</h1>
+    <label>Mot de passe actuel <input name="ancienMotDePasse" type="password" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Nouveau mot de passe (8 caractères au minimum) <input name="nouveauMotDePasse" type="password" required minlength="8" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Confirmer le nouveau mot de passe <input name="confirmation" type="password" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <p class="erreur"></p><p class="ok"></p>
+    <p><button>Changer le mot de passe</button> <button type="button" id="annuler">Annuler</button></p></form>`;
+  document.getElementById("annuler").onclick = () => liste();
+  document.getElementById("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const zone = e.target.querySelector(".erreur"), ok = e.target.querySelector(".ok");
+    zone.textContent = ""; ok.textContent = "";
+    const d = Object.fromEntries(new FormData(e.target));
+    if (d.nouveauMotDePasse !== d.confirmation) { zone.textContent = "Les deux mots de passe ne correspondent pas"; return; }
+    try {
+      await api("/api/agent/motdepasse", { ancienMotDePasse: d.ancienMotDePasse, nouveauMotDePasse: d.nouveauMotDePasse });
+      ok.textContent = "Mot de passe changé. Vous pouvez retourner à vos demandes.";
+      e.target.reset();
+    } catch (ex) { zone.textContent = ex.message; }
+  };
+}
+
+document.getElementById("monMdp").onclick = (e) => { e.preventDefault(); monMotDePasse(); };
 document.getElementById("sortir").onclick = async (e) => { e.preventDefault(); await api("/api/agent/deconnexion", {}).catch(() => {}); connexion(); };
 api("/api/catalogue").then((c) => { cat = c; liste(); });

@@ -12,12 +12,13 @@ const { SERVICES, DOCUMENTS, STATUTS, TRANSITIONS, OPERATEURS } = require("./doc
 const SITE = path.join(__dirname, "..", "site");
 const PAGES = {
   "/": ["index.html", "text/html"], "/agent": ["agent.html", "text/html"],
-  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte", "comptes"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
+  ...Object.fromEntries(["index", "naissance", "deces", "bonne-vie", "suivi", "verifier", "agent", "securite", "inscription", "connexion", "mon-compte", "comptes", "documentation"].map((p) => [`/${p}.html`, [`${p}.html`, "text/html"]])), "/style.css": ["style.css", "text/css"],
   "/drapeau.svg": ["drapeau.svg", "image/svg+xml"], "/armoiries.jpg": ["armoiries.jpg", "image/jpeg"], "/citoyen.js": ["citoyen.js", "text/javascript"], "/agent.js": ["agent.js", "text/javascript"],
   "/documents.js": ["../serveur/documents.js", "text/javascript"], "/securite.js": ["securite.js", "text/javascript"], "/comptes.js": ["comptes.js", "text/javascript"],
   "/installer.js": ["installer.js", "text/javascript"], "/armoiries.js": ["armoiries.js", "text/javascript"], "/sw.js": ["sw.js", "application/javascript"],
   "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
-  "/icone-192.png": ["icone-192.png", "image/png"], "/icone-512.png": ["icone-512.png", "image/png"]
+  "/icone-192.png": ["icone-192.png", "image/png"], "/icone-512.png": ["icone-512.png", "image/png"],
+  "/mcd.png": ["mcd.png", "image/png"], "/mld.png": ["mld.png", "image/png"], "/mod.png": ["mod.png", "image/png"], "/mpd.png": ["mpd.png", "image/png"]
 };
 const MAX_PIECE = 5 * 1024 * 1024;
 const SIGNATURES = { "application/pdf": "25504446", "image/jpeg": "ffd8ff", "image/png": "89504e47" };
@@ -285,6 +286,18 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
     },
 
     "GET /api/agent/identite": (req) => { const a = agentConnecte(req); return { agent: { nom: a.nom, service: a.service, principal: !!a.principal } }; },
+
+    // Chaque agent peut changer son propre mot de passe (pas seulement le compte principal).
+    "POST /api/agent/motdepasse": async (req) => {
+      const a = agentConnecte(req);
+      const b = await corps(req);
+      const ancien = String(b.ancienMotDePasse || "").trim();
+      const nouveau = String(b.nouveauMotDePasse || "").trim();
+      if (!verifierMotDePasse(ancien, a.mot_de_passe)) throw new Erreur(401, "Ancien mot de passe incorrect");
+      if (nouveau.length < 8) throw new Erreur(400, "Nouveau mot de passe : 8 caractères au minimum");
+      db.prepare("UPDATE agents SET mot_de_passe = ? WHERE id = ?").run(hacherMotDePasse(nouveau), a.id);
+      return { ok: true };
+    },
 
     // Gestion des comptes administrateurs : réservée au compte principal (admin1).
     "GET /api/admin/agents": (req) => {
