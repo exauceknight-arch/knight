@@ -15,8 +15,8 @@ async function api(chemin, data) {
 function connexion() {
   document.getElementById("sortir").hidden = true;
   vue.innerHTML = `<form id="f" class="carte"><h1>Connexion</h1>
-    <label>E-mail <input name="email" type="email" required></label>
-    <label>Mot de passe <input name="motDePasse" type="password" required></label>
+    <label>E-mail <input name="email" type="email" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Mot de passe <input name="motDePasse" type="password" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <p class="erreur"></p><button>Se connecter</button></form>`;
   document.getElementById("f").onsubmit = async (e) => {
     e.preventDefault();

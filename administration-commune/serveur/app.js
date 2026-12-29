@@ -143,7 +143,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       if (!b.motDePasse || String(b.motDePasse).length < 8) throw new Erreur(400, "Mot de passe : 8 caractères au minimum");
       if (db.prepare("SELECT 1 FROM citoyens WHERE email = ?").get(email)) throw new Erreur(409, "Un compte existe déjà avec cet e-mail");
       const r = db.prepare("INSERT INTO citoyens (email, nom, telephone, mot_de_passe, cree_le) VALUES (?, ?, ?, ?, ?)")
-        .run(email, nom, telephone, hacherMotDePasse(String(b.motDePasse)), Date.now());
+        .run(email, nom, telephone, hacherMotDePasse(String(b.motDePasse).trim()), Date.now());
       const jeton = crypto.randomBytes(32).toString("base64url");
       db.prepare("INSERT INTO sessions_citoyens (jeton, citoyen_id, expire_le) VALUES (?, ?, ?)").run(sha(jeton), r.lastInsertRowid, Date.now() + 30 * 86400000);
       return { citoyen: { nom, email, telephone }, cookie: `session_citoyen=${jeton}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000` };
@@ -156,7 +156,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       const e = echecs.get(cle);
       if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const c = db.prepare("SELECT * FROM citoyens WHERE email = ?").get(email);
-      if (!verifier(String(b.motDePasse || ""), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) {
+      if (!verifier(String(b.motDePasse || "").trim(), c ? c.mot_de_passe : FAUX_CITOYEN) || !c) {
         const n = (e && Date.now() - e.debut < 900000 ? e.n : 0) + 1;
         echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n, debut: e.debut } : { n: 1, debut: Date.now() });
         console.warn(`[sécurité] connexion citoyen refusée : ${email} depuis ${req.socket.remoteAddress} (essai ${n})`);
@@ -266,7 +266,7 @@ function creerServeur(db, { commune = "Commune de démonstration", bourgmestre =
       const e = echecs.get(cle);
       if (e && e.n >= 5 && Date.now() - e.debut < 900000) throw new Erreur(429, "Trop d'essais, réessayez dans 15 minutes");
       const a = db.prepare("SELECT * FROM agents WHERE email = ?").get(email);
-      if (!verifier(String(b.motDePasse || ""), a ? a.mot_de_passe : FAUX) || !a || !a.actif) {
+      if (!verifier(String(b.motDePasse || "").trim(), a ? a.mot_de_passe : FAUX) || !a || !a.actif) {
         const n = (e && Date.now() - e.debut < 900000 ? e.n : 0) + 1;
         echecs.set(cle, e && Date.now() - e.debut < 900000 ? { n, debut: e.debut } : { n: 1, debut: Date.now() });
         console.warn(`[sécurité] connexion agent refusée : ${email} depuis ${req.socket.remoteAddress} (essai ${n})`);

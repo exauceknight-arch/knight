@@ -165,8 +165,8 @@
     let statut = 200, data;
     try {
       const corps = options.body ? JSON.parse(options.body) : {};
-      if (u.pathname === "/api/agent/connexion") corps.empreinte = await sha256(String(corps.motDePasse));
-      if (["/api/compte/inscription", "/api/compte/connexion"].includes(u.pathname) && corps.motDePasse) corps.empreinteCitoyen = await sha256(String(corps.motDePasse));
+      if (u.pathname === "/api/agent/connexion") corps.empreinte = await sha256(String(corps.motDePasse || "").trim());
+      if (["/api/compte/inscription", "/api/compte/connexion"].includes(u.pathname) && corps.motDePasse) corps.empreinteCitoyen = await sha256(String(corps.motDePasse).trim());
       data = traiter(u.pathname, u.searchParams, corps);
     }
     catch (e) { statut = e.code || 500; data = { erreur: e.message }; }
