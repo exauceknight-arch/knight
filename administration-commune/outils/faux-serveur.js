@@ -129,9 +129,10 @@
       return { ...a, date: a.delivre_at, paragraphes: a.texte ? a.texte.split("\n") : a.lignes.map(([x, v]) => `${x} : ${v || "—"}`) };
     }
     if (chemin === "/api/agent/connexion") {
-      if (!AGENTS[b.email] || b.empreinte !== EMPREINTES[b.email]) echec(401, "E-mail ou mot de passe incorrect");
-      sessionStorage.setItem(CLE, b.email);
-      return { agent: AGENTS[b.email] };
+      const email = String(b.email || "").trim().toLowerCase();
+      if (!AGENTS[email] || b.empreinte !== EMPREINTES[email]) echec(401, "E-mail ou mot de passe incorrect");
+      sessionStorage.setItem(CLE, email);
+      return { agent: AGENTS[email] };
     }
     if (chemin === "/api/agent/deconnexion") { sessionStorage.removeItem(CLE); return { ok: true }; }
     if (chemin === "/api/agent/identite") return { agent: agent() };
