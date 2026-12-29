@@ -55,7 +55,6 @@ function detail(d) {
     <h3>Historique</h3><ul>${d.historique.map((h) => `<li>${jour(h.date)} — ${esc(cat.statuts[h.statut])} ${esc(h.message)}${h.agent ? ` — ${esc(h.agent)}` : ""}</li>`).join("")}</ul>
     ${["prete", "delivree"].includes(d.statut) ? `<p class="muted">Version en ligne : demandez au citoyen d'ouvrir « Vérifier un document » avec son code pour obtenir le document.</p>` : ""}
     ${t.length ? `<h3>Décision</h3>
-      ${t.includes("a_completer") ? `<p>Pièces manquantes :</p>${doc.pieces.map((p) => `<label class="case"><input type="checkbox" name="manque" value="${esc(p)}">${esc(p)}</label>`).join("")}` : ""}
       <label>Message au citoyen <textarea id="message"></textarea></label><p class="erreur"></p>
       <p>${t.map((s) => `<button data-s="${s}">${{ en_cours: "Prendre en charge", a_completer: "À compléter", prete: "Marquer prêt", rejetee: "Rejeter" }[s]}</button>`).join(" ")}</p>` : ""}</div>`;
   zone.querySelectorAll("[data-s]").forEach((b) => { b.onclick = async () => {
