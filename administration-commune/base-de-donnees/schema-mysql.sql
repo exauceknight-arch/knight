@@ -5,7 +5,6 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS historique;
 DROP TABLE IF EXISTS paiements;
 DROP TABLE IF EXISTS pieces;
 DROP TABLE IF EXISTS demandes;
@@ -86,17 +85,6 @@ CREATE TABLE paiements (
   transaction_id VARCHAR(100) NOT NULL UNIQUE,
   paye_le        BIGINT NOT NULL,
   FOREIGN KEY (ref) REFERENCES demandes(ref)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE historique (
-  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  ref           VARCHAR(20) NOT NULL,
-  statut        VARCHAR(20) NOT NULL,
-  message       TEXT NOT NULL,
-  agent_id      INT UNSIGNED NULL,
-  date          BIGINT NOT NULL,
-  FOREIGN KEY (ref) REFERENCES demandes(ref) ON DELETE CASCADE,
-  FOREIGN KEY (agent_id) REFERENCES agents(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

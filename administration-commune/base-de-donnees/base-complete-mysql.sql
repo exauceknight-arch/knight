@@ -5,7 +5,6 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS historique;
 DROP TABLE IF EXISTS paiements;
 DROP TABLE IF EXISTS pieces;
 DROP TABLE IF EXISTS demandes;
@@ -88,17 +87,6 @@ CREATE TABLE paiements (
   FOREIGN KEY (ref) REFERENCES demandes(ref)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE historique (
-  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  ref           VARCHAR(20) NOT NULL,
-  statut        VARCHAR(20) NOT NULL,
-  message       TEXT NOT NULL,
-  agent_id      INT UNSIGNED NULL,
-  date          BIGINT NOT NULL,
-  FOREIGN KEY (ref) REFERENCES demandes(ref) ON DELETE CASCADE,
-  FOREIGN KEY (agent_id) REFERENCES agents(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Données actuelles (équipe + 3 demandes d'exemple).
@@ -119,9 +107,3 @@ INSERT INTO demandes (ref, document, service, nom, telephone, citoyen_id, inform
   ('AC-00000001','naissance','etat-civil','Exemple Un','+243810000001',NULL,'{}','recue',1799343866380,NULL,NULL,NULL,1,1798307066380),
   ('AC-00000002','deces','etat-civil','Exemple Deux','+243810000002',NULL,'{}','en_cours',1799343866380,NULL,NULL,NULL,1,1798307066380),
   ('AC-00000003','bonne-vie','population','Exemple Trois','+243810000003',NULL,'{}','prete',1799343866380,NULL,NULL,NULL,1,1798307066380);
-INSERT INTO historique (id, ref, statut, message, agent_id, date) VALUES
-  (1,'AC-00000001','recue','Demande reçue',NULL,1798307066380),
-  (2,'AC-00000002','recue','Demande reçue',NULL,1798307066380),
-  (3,'AC-00000002','en_cours','Prise en charge',NULL,1798393466380),
-  (4,'AC-00000003','recue','Demande reçue',NULL,1798307066380),
-  (5,'AC-00000003','prete','Document prêt',NULL,1798479866380);
