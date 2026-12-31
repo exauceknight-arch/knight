@@ -9,10 +9,10 @@ DOSSIER = pathlib.Path(os.environ.get("VOIX", "voix"))
 # personnage : (modèle, locuteur, hauteur, écho)
 PERSOS = {
     "knight": ("tom", None, 0.84, False),
-    "lino": ("upmc", 1, 1.12, False),
-    "mido": ("mls", 4, 0.93, False),
-    "boss": ("upmc", 1, 0.80, False),
-    "directeur": ("tom", None, 0.72, True),
+    "lino": ("upmc", 1, 0.96, False),
+    "mido": ("mls", 4, 0.82, False),
+    "boss": ("upmc", 1, 0.72, False),
+    "directeur": ("tom", None, 0.65, True),
 }
 
 def dire(perso, texte, duree_max=None):
