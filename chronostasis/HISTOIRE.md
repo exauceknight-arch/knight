@@ -1,7 +1,7 @@
 # CHRONOSTASIS
 ### La Banque des Autres Mondes, saison 1 (10 épisodes)
 
-**Le monde.** Kinshasa, aujourd'hui. Les gens vont au travail, les informaticiens réparent des serveurs, les taxis sont bloqués dans les embouteillages. Rien de magique. En apparence.
+**Le monde.** Tokyo, au Japon, aujourd'hui. Les gens vont au travail, les informaticiens réparent des serveurs, les métros sont pleins à craquer. Rien de magique. En apparence.
 
 **L'équipe.**
 - **Knight** (toi) : le sous-fifre. Casquette kaki, t-shirt olive, sac sur l'épaule. Il porte les sacs, ramasse les téléphones et fait les corvées pendant que les autres se prennent pour des rois.
@@ -78,7 +78,7 @@ L'informaticienne sait une chose : le jeu tourne comme un programme, et le Maît
 
 Frankenstein apprend la vérité et les vend tous au Maître contre un billet de retour.
 
-**Fin :** le billet s'ouvre. Il ne mène pas à Kinshasa. Il mène dans la gueule du dragon.
+**Fin :** le billet s'ouvre. Il ne mène pas à Tokyo. Il mène dans la gueule du dragon.
 
 ## Épisode 8 : Le prix d'un frère
 Devant la tour, le gardien est le frère de Mira : un géant écorché à la mâchoire ouverte, qui ne la reconnaît plus.
@@ -105,7 +105,7 @@ Le Comptable lit. Chaque seconde que le Maître a volée aux villageois pour rem
 
 Le Comptable se retourne. Le Maître supplie, parle de son quota, de son mois difficile. Le cadran sans aiguilles l'avale.
 
-La porte vers Kinshasa s'ouvre. Mira reste avec son frère. Béton dort la lumière éteinte. Knight rentre, sans un franc.
+La porte vers Tokyo s'ouvre. Mira reste avec son frère. Béton dort la lumière éteinte. Knight rentre, sans un yen.
 
 Trois semaines plus tard, il passe devant la banque. Elle a rouvert. À la place du Directeur, derrière le bureau, **Frankenstein** sourit, et lève les deux mains au même angle exact.
 

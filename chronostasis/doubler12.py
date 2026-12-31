@@ -3,7 +3,7 @@ import sys
 from voix import doubler
 
 EPISODES = {
-    "1": [(0, "knight", "Kinshasa, minuit. Mon boss, Frankenstein, avait un plan parfait."),
+    "1": [(0, "knight", "Tokyo, minuit. Mon boss, Frankenstein, avait un plan parfait."),
           (5, "knight", "Moi, c'est Night. Je porte le sac."),
           (10, "knight", "Mira me dicte le code. Moi, je tape."),
           (15.5, "knight", "Sur l'écran : vingt-cinq heures."),

@@ -105,7 +105,7 @@ def fin(t, p):
     return texte(img, ["À suivre…"], 620, 28, max(0, min(1, t - 1.5)))
 
 PLANS = [
-    (5.0, ["Kinshasa, 23 h 58. Mon boss, Frankenstein, avait un plan parfait :", "entrer, vider le coffre, sortir en sept minutes."], couloir),
+    (5.0, ["Tokyo, 23 h 58. Mon boss, Frankenstein, avait un plan parfait :", "entrer, vider le coffre, sortir en sept minutes."], couloir),
     (5.0, ["Moi, c'est Knight. Le sous-fifre.", "Je porte le sac et je ramasse les téléphones."], sako),
     (5.5, ["Ce soir, Mira me dicte le code dans l'oreillette.", "Moi, je tape."], clavier),
     (4.5, ["Sur l'écran, une heure s'affiche.", "25 h 00."], ecran),
