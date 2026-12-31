@@ -8,6 +8,7 @@
 - **Frankenstein** : le boss, le chef du braquage. Parle fort, réfléchit peu.
 - **Mira** : l'informaticienne. Elle coupe les caméras. Elle ne sourit jamais.
 - **Béton** : deux mètres de muscles, peur du noir.
+- **Lino** et **Mido** : deux combattants de l'autre monde, amis et rivaux. Ils se chamaillent tout le temps et ne se lâchent jamais.
 - **Le Directeur** : le patron de la banque. Il vient d'ailleurs et il maîtrise la magie.
 
 **Le pouvoir : Chronostasis.** Il n'existe que dans l'autre monde. Knight lance « **Sort seconde… Chronostasis !** » : ses yeux s'allument d'un bleu électrique, le monde perd ses couleurs, et lui seul bouge. Quand le temps repart, toutes les secondes retenues tombent d'un coup sur la terre : l'herbe et les arbres poussent là où tout était mort. Le prix : chaque seconde arrêtée, **quelqu'un d'autre la compte**.
@@ -88,14 +89,14 @@ Il le met dans le sac. C'est son travail, après tout.
 
 **Fin :** le frère se réveille et dit le prénom de sa sœur. Le Comptable, lui, n'est plus qu'à un pas.
 
-## Épisode 9 : Deux cent quarante secondes
-Le Maître lâche tous les dragons sur le village. Knight sait qu'il lui reste environ quatre minutes d'arrêt avant que le Comptable le touche.
+## Épisode 9 : La tempête noire
+Trois dragons d'ouragan descendent sur le village. **Lino** prend celui de gauche, et **Mido** lui lance : « Ne traîne pas. Je ne t'attendrai pas. » Quand les trois gueules soufflent en même temps, Knight lance « Sort seconde… Chronostasis ! » : trois gueules, trois coups.
 
-Il les utilise toutes. Dans un monde gris et silencieux, il déplace les enfants un par un, retourne les flèches, ferme les gueules avec des chaînes, place chaque dragon face à un autre. Puis il relâche le temps.
+Puis le ciel devient noir. Le Directeur revient, habillé d'ombre, des aiguilles d'horloge dans le dos. Knight arrête encore le temps. Cette fois, dans le monde figé, le Directeur avance. « Je me suis adapté, Knight. » Il l'envoie au sol.
 
-Les dragons s'entre-détruisent. Une forêt entière explose hors du sol. La population revoit le vert.
+Knight comprend : s'il arrête tout, le Directeur s'adapte à tout. Alors il n'arrête **que lui**. Lino et Mido, libres de bouger, frappent avec Knight. Trois lames en même temps.
 
-**Fin :** une main froide se pose sur l'épaule de Knight. « Deux cent quarante. Payez. »
+**Fin :** le ciel se rouvre et la terre reverdit. Mais une main froide se pose sur l'épaule de Knight. « Deux cent quarante secondes. Payez. »
 
 ## Épisode 10 : Le solde
 Knight ne fuit pas. Il ouvre le sac et sort le registre de la banque, ramassé à l'épisode 1 avec les téléphones.
