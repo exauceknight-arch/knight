@@ -105,22 +105,19 @@ def fin(t, p):
     return texte(img, ["À suivre…"], 620, 28, max(0, min(1, t - 1.5)))
 
 PLANS = [
-    (5.0, ["Kinshasa, 23 h 58. Le Boss Dada avait un plan parfait :", "entrer, vider le coffre, sortir en sept minutes."], couloir),
-    (5.0, ["Moi, c'est Sako. Le sous-fifre.", "Je porte le sac et je ramasse les téléphones."], sako),
+    (5.0, ["Kinshasa, 23 h 58. Mon boss, Frankenstein, avait un plan parfait :", "entrer, vider le coffre, sortir en sept minutes."], couloir),
+    (5.0, ["Moi, c'est Knight. Le sous-fifre.", "Je porte le sac et je ramasse les téléphones."], sako),
     (5.5, ["Ce soir, Mira me dicte le code dans l'oreillette.", "Moi, je tape."], clavier),
     (4.5, ["Sur l'écran, une heure s'affiche.", "25 h 00."], ecran),
     (4.0, ["Pas de gardien. Pas d'alarme.", "C'est trop facile."], coffre),
     (4.5, ["Derrière la porte, il n'y a pas d'argent."], ouverture),
     (6.0, ["« Vous vouliez mon argent ? »", "« Venez donc le gagner. »"], aspire),
-    (3.5, ["Quelque chose brûle derrière mes yeux."], yeux),
-    (4.0, ["CHRONOSTASIS."], arret),
-    (5.0, ["Les secondes s'arrêtent. Le vortex aussi.", "Je suis le seul à bouger."], fige),
-    (6.0, ["Enfin… je croyais.", "Derrière moi, quelqu'un compte. Un. Deux. Trois."], compte),
+    (4.0, ["Le tourbillon nous avale tous."], yeux),
     (4.5, [], fin),
 ]
 TOTAL = sum(d for d, _, _ in PLANS)
 debuts = np.cumsum([0] + [d for d, _, _ in PLANS])
-T_ARRET, T_FIN = float(debuts[8]), float(debuts[11])
+T_ARRET, T_FIN = float(debuts[7]), float(debuts[8])
 
 # bande son de synthèse : grondement, portail, puis silence et tic-tac
 SR = 44100
@@ -130,14 +127,11 @@ son = .11 * np.sin(2 * np.pi * 48 * t) * (.7 + .3 * np.sin(2 * np.pi * .2 * t)) 
 portail = np.clip((t - debuts[5]) / 5, 0, 1) * (t < T_ARRET)
 bruit = np.convolve(rng.standard_normal(len(t)), np.ones(40) / 40, "same")
 son += .9 * bruit * portail
-son[(t >= T_ARRET) & (t < T_FIN)] *= .25
 def coup(a, freq, force, chute):
     i = int(a * SR); n = min(len(t) - i, SR)
     x = np.arange(n) / SR
     son[i:i + n] += force * np.sin(2 * np.pi * freq * x) * np.exp(-x * chute)
 coup(T_ARRET, 55, .8, 3)
-for k, a in enumerate(np.arange(T_ARRET + 1.0, T_FIN, 1.0)):
-    coup(a, 1900 if k % 2 == 0 else 1400, .28, 60)
 coup(T_FIN, 40, .7, 2)
 pcm = (np.tanh(son) * 30000).astype(np.int16)
 
