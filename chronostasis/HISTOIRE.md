@@ -4,31 +4,31 @@
 **Le monde.** Kinshasa, aujourd'hui. Les gens vont au travail, les informaticiens réparent des serveurs, les taxis sont bloqués dans les embouteillages. Rien de magique. En apparence.
 
 **L'équipe.**
-- **Sako** (toi) : le sous-fifre. Il porte les sacs, ramasse les téléphones des otages et fait le guet pendant que les autres se prennent pour des rois.
+- **Sako** (toi) : le sous-fifre. Casquette kaki, t-shirt olive, sac sur l'épaule. Il porte les sacs, ramasse les téléphones et fait les corvées pendant que les autres se prennent pour des rois.
 - **Boss Dada** : le chef du braquage. Parle fort, réfléchit peu.
 - **Mira** : l'informaticienne. Elle coupe les caméras. Elle ne sourit jamais.
 - **Béton** : deux mètres de muscles, peur du noir.
 - **Le Directeur** : le patron de la banque. Il vient d'ailleurs et il maîtrise la magie.
 
-**Le pouvoir : Chronostasis.** Sako arrête les secondes. Ses yeux deviennent des cadrans dorés, le monde perd ses couleurs, et lui seul bouge. Quand le temps repart, toutes les secondes retenues tombent d'un coup sur la terre : l'herbe et les arbres poussent là où tout était mort. Le prix : chaque seconde arrêtée, **quelqu'un d'autre la compte**.
+**Le pouvoir : Chronostasis.** Sako arrête les secondes. Ses yeux s'allument d'un bleu électrique, le monde perd ses couleurs, et lui seul bouge. Quand le temps repart, toutes les secondes retenues tombent d'un coup sur la terre : l'herbe et les arbres poussent là où tout était mort. Le prix : chaque seconde arrêtée, **quelqu'un d'autre la compte**.
 
 ---
 
-## Épisode 1 : Le sac
-Dada a un plan « parfait » : entrer à la fermeture, vider le coffre, sortir en sept minutes. Sako, lui, a la liste des corvées : le grand sac, les téléphones, la porte.
+## Épisode 1 : Le coup parfait
+Dada a un plan « parfait » : entrer de nuit, vider le coffre, sortir en sept minutes. Mira coupe les caméras et dicte le code dans l'oreillette. Sako, lui, fait le sale boulot : porter le sac, et brancher l'ordinateur sur la porte du coffre.
 
-Les employés ne crient pas. Ils lèvent les mains, tous en même temps, au même angle. La caissière donne son téléphone à Sako : il est froid comme une pierre et affiche 25 heures.
+Sur l'écran, une heure impossible s'affiche : 25 h 00. Pas de gardien, pas d'alarme. C'est trop facile.
 
-Dans le coffre, pas d'argent. Une porte, et derrière la porte, une forêt grise.
+La porte ronde s'ouvre. Pas d'argent : un tourbillon bleu, et la voix du Directeur. « Vous vouliez mon argent ? Venez donc le gagner. » Quelque chose brûle derrière les yeux de Sako. Sans savoir comment, il arrête les secondes.
 
-**Fin :** toutes les horloges de la banque s'arrêtent. Sauf celle dans la poitrine de Sako.
+**Fin :** dans le monde figé, quelqu'un d'autre compte. Un. Deux. Trois.
 
 ## Épisode 2 : Le quota
 Le Directeur descend l'escalier en ajustant sa cravate. Il n'est pas en colère. Il est fatigué. Dans son monde, chaque banque doit remettre un quota d'or à la fin du mois, et il galère déjà à le remplir. Un braquage, c'est le licenciement. Et chez eux, un licencié est effacé.
 
 « Vous vouliez mon argent ? Vous allez me le gagner. »
 
-Il claque des doigts. Le sol s'ouvre. Quand les braqueurs se réveillent, un ciel rouge parle avec sa voix : « Bienvenue dans le jeu. Je suis le Maître. Chaque survivant vaut une pièce. Chaque mort en vaut trois. »
+Il claque des doigts. Le tourbillon les avale. Quand les braqueurs se réveillent, un ciel rouge parle avec sa voix : « Bienvenue dans le jeu. Je suis le Maître. Chaque survivant vaut une pièce. Chaque mort en vaut trois. »
 
 **Fin :** Sako comprend le calcul avant tout le monde. Le Maître gagne plus s'ils meurent.
 
@@ -46,7 +46,7 @@ Dada prend la porte de gauche.
 ## Épisode 4 : Le dragon des coffres
 Le dragon est couvert de pièces d'or fondues. Il ne rugit pas. Il récite des numéros de compte, et chaque numéro correspond à quelqu'un qui est déjà mort ici.
 
-Il crache. Béton est au milieu. Sako hurle « ARRÊTE ! » et la flamme s'arrête, suspendue à un doigt du visage de Béton. La pluie reste en l'air. Plus un bruit. Les yeux de Sako brûlent : deux cadrans dorés.
+Il crache. Béton est au milieu. Sako hurle « ARRÊTE ! » et la flamme s'arrête, suspendue à un doigt du visage de Béton. La pluie reste en l'air. Plus un bruit. Les yeux de Sako brûlent : deux flammes bleues.
 
 Il traîne Béton hors du feu. Puis il entend, très loin, quelqu'un qui compte.
 
